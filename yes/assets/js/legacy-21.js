@@ -11,7 +11,7 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&l
 function read(key){try{const a=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
 function write(key,a){try{localStorage.setItem(key,JSON.stringify(a));return true}catch(e){return false}}
 function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function dt(date,time='09:00'){if(!date)return null;const d=new Date(date+'T'+(time||'09:00')+':00');return Number.isNaN(d.getTime())?null:d}
+function dt(date,time='09:00'){if(!date)return null;const d=new Date(date+'T'+(time||'09:00'));return Number.isNaN(d.getTime())?null:d}
 function fmt(d){return d&&!Number.isNaN(d.getTime())?d.toLocaleString('el-GR',{dateStyle:'short',timeStyle:'short'}):''}
 function isFutureSnooze(x,now){if(!x?.alertSnoozeUntil)return false;const d=new Date(x.alertSnoozeUntil);return !Number.isNaN(d.getTime())&&d>now}
 function closedIncoming(x){return ['Παραδόθηκε','Επιστράφηκε σε προμηθευτή','Προς καταστροφή'].includes(x?.status)}
@@ -24,14 +24,12 @@ function mk(kind,x,m,title,info,sub,date,time){return {kind,id:x.id||'',moment:m
 function collect(){
  const now=new Date(),out=[];
  // Απλές υπενθυμίσεις
- read(KEYS.reminder).forEach(r=>{if(!r||r.done||/^TEST(?:-|$)/i.test(String(r.id||'')))return;let m=dt(r.date,r.time||'09:00');if(!m||m>now)return;if(r.snoozeUntil){const sn=new Date(r.snoozeUntil);if(!Number.isNaN(sn.getTime())&&sn>now)return}out.push(mk('reminder',r,m,r.text||'Υπενθύμιση','', 'reminder',r.date,r.time||'09:00'))});
+ read(KEYS.reminder).forEach(r=>{if(!r||r.done||/^TEST(?:-|$)/i.test(String(r.id||'')))return;let m=dt(r.date,r.time||'09:00');if(r.snoozeUntil){const sn=new Date(r.snoozeUntil);if(!Number.isNaN(sn.getTime())&&sn>now)return}out.push(mk('reminder',r,m,r.text||'Υπενθύμιση','', 'reminder',r.date,r.time||'09:00'))});
  // Παραγγελίες
  read(KEYS.orders).forEach(x=>{if(!x||closedOrder(x)||isFutureSnooze(x,now))return;let date='',sub='',info='';if(x.status==='Αναμονή προσφοράς'){date=x.quoteDueDate||(x.requestDate?addDays(x.requestDate,2):'');sub='quote';info=['Κατάσταση: '+(x.status||''),x.pending?('Εκκρεμότητα: '+x.pending):'',x.notes?('Σημείωση: '+x.notes):''].filter(Boolean).join('\n')}else if(['Παραγγέλθηκε / Αναμονή παραλαβής','Μερική παραλαβή / Αναμονή υπολοίπων','Λάθος υλικά / Αναμονή διόρθωσης'].includes(x.status)){date=x.expectedDate;sub='delivery';info=['Κατάσταση: '+(x.status||''),x.pending?('Εκκρεμότητα: '+x.pending):'',x.notes?('Σημείωση: '+x.notes):''].filter(Boolean).join('\n')}if(!date)return;let m=dt(date,'09:00');if(!m||m>now)return;out.push(mk('orders',x,m,[x.supplier,x.title||x.code].filter(Boolean).join(' — '),info,sub,date,'09:00'))});
  // Εισερχόμενος εξοπλισμός — μόνο όταν έχει οριστεί υπενθύμιση
  read(KEYS.incoming).forEach(x=>{if(!x||closedIncoming(x)||!x.reminderDate)return;let m=dt(x.reminderDate,x.reminderTime||'09:00');if(!m||m>now||isFutureSnooze(x,now))return;const items=(x.items||[]).map(i=>[i.type,i.brand,i.model,i.serial].filter(Boolean).join(' ')).filter(Boolean).join(', ');const info=[items?('Εξοπλισμός: '+items):'',x.status?('Κατάσταση: '+x.status):'',x.problem?('Πρόβλημα: '+x.problem):'',x.notes?('Σημείωση: '+x.notes):''].filter(Boolean).join('\n');out.push(mk('incoming',x,m,x.contact||'Εισερχόμενος εξοπλισμός',info,'reminder',x.reminderDate,x.reminderTime||'09:00'))});
- // Εκκρεμείς επιστροφές — ρητή υπενθύμιση αν υπάρχει, αλλιώς προθεσμία
- read(KEYS.returns).forEach(x=>{if(!x||closedReturn(x)||isFutureSnooze(x,now))return;const explicit=!!x.reminderDate;const date=explicit?x.reminderDate:x.dueDate;const time=explicit?(x.reminderTime||'09:00'):'09:00';if(!date)return;let m=dt(date,time);if(!m||m>now)return;const info=[x.sentItem?('Στάλθηκε: '+x.sentItem):'',x.expectedItem?('Αναμένεται πίσω: '+x.expectedItem):'',x.status?('Κατάσταση: '+x.status):'',x.notes?('Σημείωση: '+x.notes):''].filter(Boolean).join('\n');out.push(mk('returns',x,m,[x.contact,x.code].filter(Boolean).join(' — '),info,explicit?'reminder':'due',date,time))});
- return out.filter(a=>!dismissed.has(a.sig)).sort((a,b)=>a.moment-b.moment);
+ return out.filter(a=>!dismissed.has(a.sig)).sort((a,b)=>(a.moment??Infinity)-(b.moment??Infinity));
 }
 function play(){try{window.playRomvosSoftAlert?.()}catch(e){try{window.playDeadlineSound?.()}catch(_){}}}
 function ensureActions(){
@@ -82,8 +80,50 @@ window.romvosTomorrowInAppAlert=function(){const t=new Date();t.setDate(t.getDat
 window.romvosApplyInAppDate=function(){const d=$('romvosInAppDate')?.value,t=$('romvosInAppTime')?.value||'09:00';if(!d)return alert('Διάλεξε ημερομηνία.');moveCurrent(d,t)};
 window.romvosCompleteInAppAlert=function(){if(!current)return;if(current.test){closeBox();return}const c=current;if(c.kind==='reminder')mutate('reminder',c.id,x=>{x.done=true;x.snoozeUntil=''});dismissed.delete(c.sig);closeBox();setTimeout(tick,450)};
 window.romvosOpenInAppAlert=function(){if(!current)return;const c=current;if(!c.test) dismissed.add(c.sig);closeBox();document.querySelector('nav button[data-tab="'+TABS[c.kind]+'"]')?.click();setTimeout(()=>{try{if(c.kind==='orders')window.editOrder?.(c.id);else if(c.kind==='incoming')window.editIncoming?.(c.id);else if(c.kind==='returns')window.editReturn?.(c.id)}catch(e){}},80)};
-function tick(force=false,kind=''){if($('romvosInAppAlert')?.classList.contains('show'))return;const all=collect();const a=kind?all.find(x=>x.kind===kind):all[0];if(a)render(a,false)}
+let tickerKey='', previewUntil=0;
+function updateTicker(items){
+ const bar=$('reminderTicker'),track=$('reminderTrack');
+ if(!bar||!track)return;
+ const preview=Date.now()<previewUntil;
+ const key=JSON.stringify([preview,items.map(x=>[x.sig,x.title])]);
+ if(key===tickerKey)return;
+ tickerKey=key;
+ if(preview)items=[{title:'Δοκιμαστική υπενθύμιση'},...items];
+
+ track.replaceChildren();
+ if(!items.length)return;
+ // Two identical runs keep the next reminder visible as the first exits.
+ for(let copy=0;copy<2;copy++){
+   const group=document.createElement('div');
+   group.className='tickerGroup';
+   if(copy)group.setAttribute('aria-hidden','true');
+   track.appendChild(group);
+   for(const item of items){
+     const button=document.createElement('button');
+     button.type='button';
+     button.textContent='🔔 '+(item.moment?fmt(item.moment)+'  ·  ':'')+item.title;
+     button.onclick=()=>{
+       document.querySelector('nav button[data-tab="reminders"]')?.click();
+       if(item.id)window.editSimpleReminder(item.id);
+       else {previewUntil=0;tick(true,'reminder')}
+     };
+     if(copy)button.tabIndex=-1;
+     group.appendChild(button);
+   }
+ }
+ track.style.setProperty('--duration',Math.max(10,track.firstChild.scrollWidth/60)+'s');
+}
+function tick(force=false,kind=''){
+ const all=collect();
+ updateTicker(all.filter(x=>x.kind==='reminder'));
+ if(kind==='reminder'||$('romvosInAppAlert')?.classList.contains('show'))return;
+ const a=all.find(x=>x.kind!=='reminder'&&(!kind||x.kind===kind));
+ if(a)render(a,false);
+}
 window.romvosAlertTick=tick;
+window.addEventListener('romvos:service-write',event=>{
+ if(event.detail?.key===KEYS.reminder)tick(true,'reminder');
+});
 window.romvosCheckInAppAlerts=function(forceKind){tick(!!forceKind,forceKind||'')};
 window.checkSimpleReminders=function(force){try{window.renderSimpleReminders?.()}catch(e){};tick(!!force,'reminder')};
 window.showSimpleReminderAlert=function(items,testMode){if(testMode)return window.testSimpleReminder();tick(true,'reminder')};
@@ -95,7 +135,7 @@ function test(kind){const n=new Date(),date=ymd(n),time=String(n.getHours()).pad
  orders:mk('orders',{id:'TEST-ORD'},n,'Προμηθευτής — Δοκιμαστική παραγγελία','Κατάσταση: Αναμονή παραλαβής\nΕκκρεμότητα: Δοκιμή popup.','test',date,time),
  incoming:mk('incoming',{id:'TEST-IN'},n,'Πελάτης — EQ-TEST','Εξοπλισμός: Δοκιμαστική μονάδα\nΚατάσταση: Αναμονή ελέγχου','test',date,time),
  returns:mk('returns',{id:'TEST-RET'},n,'Πελάτης — RET-TEST','Στάλθηκε: Δοκιμαστικό ανταλλακτικό\nΑναμένεται πίσω: Ελαττωματικό','test',date,time)};render(samples[kind],true)}
-window.testSimpleReminder=()=>test('reminder');window.testOrderReminder=()=>test('orders');window.testIncomingReminder=()=>test('incoming');window.testReturnReminder=()=>test('returns');
+window.testSimpleReminder=()=>{previewUntil=Date.now()+20000;tick(true,'reminder')};window.testOrderReminder=()=>test('orders');window.testIncomingReminder=()=>test('incoming');
 
 function addReminderFields(){
  // Εισερχόμενος εξοπλισμός
@@ -115,7 +155,7 @@ function wrapModuleSaves(){
  if(typeof oldSR==='function')window.saveReturn=function(){const id=$('retId')?.value||'',time=$('retReminderTime')?.value||'09:00',before=new Set(read(KEYS.returns).map(x=>x.id));const r=oldSR.apply(this,arguments);let a=read(KEYS.returns),target=id?a.find(x=>x.id===id):a.find(x=>!before.has(x.id));if(target){target.reminderTime=time;target.alertSnoozeUntil='';write(KEYS.returns,a);try{if(typeof RETURNS!=='undefined')RETURNS=a;renderReturns?.()}catch(e){}}return r};
 }
 function addTestButton(tab,fn,label='🧪 Δοκιμή υπενθύμισης'){const sec=$(tab);if(!sec)return;const actions=sec.querySelector('.top .actions')||sec.querySelector('.top');if(!actions||actions.querySelector('[data-romvos-alert-test]'))return;const b=document.createElement('button');b.type='button';b.className='btn light';b.dataset.romvosAlertTest='1';b.textContent=label;b.title='Δοκιμή του popup μέσα στο ROMVOS';b.onclick=fn;actions.appendChild(b)}
-function arrangeMenu(){const nav=document.querySelector('aside nav');if(!nav)return;nav.querySelectorAll('.romvos-menu-separator').forEach(x=>x.remove());const groups=[['board'],['reminders'],['orders','incoming','returns'],['clients'],['emps','vehs']];groups.forEach((g,gi)=>{g.forEach(tab=>{const b=nav.querySelector('button[data-tab="'+tab+'"]');if(b)nav.appendChild(b)});if(gi<groups.length-1){const sep=document.createElement('div');sep.className='romvos-menu-separator';sep.setAttribute('aria-hidden','true');nav.appendChild(sep)}})}
+function arrangeMenu(){const nav=document.querySelector('aside nav');if(!nav)return;nav.querySelectorAll('.romvos-menu-separator').forEach(x=>x.remove());const groups=[['board'],['reminders'],['orders','incoming'],['clients'],['emps','vehs']];groups.forEach((g,gi)=>{g.forEach(tab=>{const b=nav.querySelector('button[data-tab="'+tab+'"]');if(b)nav.appendChild(b)});if(gi<groups.length-1){const sep=document.createElement('div');sep.className='romvos-menu-separator';sep.setAttribute('aria-hidden','true');nav.appendChild(sep)}})}
 function tooltipText(b){const t=(b.textContent||'').trim(),oc=b.getAttribute('onclick')||'';if(t==='✏️')return 'Επεξεργασία';if(t==='🗑️')return 'Διαγραφή';if(t==='👁️')return 'Προβολή';if(t==='📧')return 'Email';if(t==='✕'||t==='×')return oc.includes('remove')?'Διαγραφή γραμμής':'Κλείσιμο';if(t==='🎙️'||t==='🎤')return 'Υπαγόρευση';if(t==='↩')return 'Επαναφορά';if(t==='✓'||t==='✅')return 'Ολοκλήρωση';return ''}
 function addTooltips(root=document){root.querySelectorAll?.('button').forEach(b=>{if(b.title)return;const x=tooltipText(b);if(x){b.title=x;b.setAttribute('aria-label',x)}})}
 function updateReminderBadge(){const n=read(KEYS.reminder).filter(r=>r&&!r.done&&!/^TEST(?:-|$)/i.test(String(r.id||''))).length;const e=$('reminderNavCount');if(e){e.textContent=n;e.style.display=n?'inline-flex':'none'}}
@@ -124,9 +164,9 @@ function init(){
  const _rr=window.renderSimpleReminders;if(typeof _rr==='function')window.renderSimpleReminders=function(){const r=_rr.apply(this,arguments);updateReminderBadge();return r};
  const el=$('romvosInAppAlert');el?.classList.remove('show');current=null;
  addReminderFields();wrapModuleSaves();ensureActions();arrangeMenu();
- addTestButton('orders',()=>test('orders'));addTestButton('incoming',()=>test('incoming'));addTestButton('returns',()=>test('returns'));
+ addTestButton('orders',()=>test('orders'));addTestButton('incoming',()=>test('incoming'));
  addTooltips();new MutationObserver(m=>m.forEach(x=>x.addedNodes.forEach(n=>{if(n.nodeType===1)addTooltips(n)}))).observe(document.body,{childList:true,subtree:true});
- updateReminderBadge();setTimeout(updateReminderBadge,300);setTimeout(()=>tick(),900);setInterval(()=>{updateReminderBadge();tick()},3000);window.addEventListener('focus',()=>setTimeout(tick,100));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(tick,100)});
+ updateReminderBadge();tick(true,'reminder');setTimeout(updateReminderBadge,300);setTimeout(()=>tick(),900);setInterval(()=>{updateReminderBadge();tick()},3000);window.addEventListener('focus',()=>setTimeout(tick,100));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(tick,100)});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

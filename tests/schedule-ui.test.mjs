@@ -181,6 +181,32 @@ test('a draft created inside a crew cell saves the draft and board assignment to
   } finally { app.restore(); }
 });
 
+test('planned-work completion and its contact charge save in one coherent transaction', async () => {
+  const app = fixture('editor', { drafts: [], clients: [{ id: 'CLI-1', name: 'Πελάτης Α' }], board: {} });
+  try {
+    const completedAt = '2026-11-13T09:45:00.000Z';
+    const draft = { id: 'DRF-CHARGE-1', workRecordId: 'WRK-CHARGE-1', clientId: 'CLI-1',
+      client: 'Πελάτης Α', title: 'Έλεγχος εγκατάστασης', type: 'Συντήρηση', charge: 125.5,
+      status: 'Ολοκληρώθηκε', completedAt };
+    const charge = { workRecordId: draft.workRecordId, amount: draft.charge, status: draft.status,
+      workDate: '2026-11-13', completedAt, updatedAt: completedAt,
+      type: draft.type, title: draft.title };
+    const clients = [{ id: 'CLI-1', name: 'Πελάτης Α', serviceCharges: [charge] }];
+    const board = { '2026-11-13#2': { jobs: [], drafts: [draft.id], emps: [], vehs: [] } };
+
+    app.editService({ drafts: [draft], clients, board });
+    app.win.dispatchEvent(new Event('romvos:schedule-saved'));
+    await tick();
+
+    assert.equal(app.calls.length, 1);
+    assert.deepEqual(new Set(app.calls[0].changes.map(change => change.key)), new Set(['drafts', 'clients', 'board']));
+    assert.equal(app.calls[0].desired.drafts[0].workRecordId, draft.workRecordId);
+    assert.equal(app.calls[0].desired.drafts[0].completedAt, completedAt);
+    assert.deepEqual(app.calls[0].desired.clients[0].serviceCharges, [charge]);
+    assert.equal(app.calls[0].desired.board['2026-11-13#2'].drafts[0], draft.id);
+  } finally { app.restore(); }
+});
+
 test('job description and notes survive a shared save unchanged', async () => {
   const app = fixture('editor', { jobs: [] });
   try {

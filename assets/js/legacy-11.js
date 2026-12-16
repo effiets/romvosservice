@@ -171,6 +171,15 @@
 
   const viewItem619=(label,val,raw=false)=>`<div class="contact-view-item"><b>${esc619(label)}</b><span>${raw?(val||'—'):esc619((val===undefined||val===null||String(val).trim()==='')?'—':String(val))}</span></div>`;
   const viewSection619=(title,items)=>`<div class="contact-view-section"><h3>${esc619(title)}</h3><div class="contact-view-grid">${items.map(x=>viewItem619(x[0],x[1],!!x[2])).join('')}</div></div>`;
+  const chargeAmount619=value=>{
+    const amount=Number(value);
+    return Number.isFinite(amount)?new Intl.NumberFormat('el-GR',{style:'currency',currency:'EUR'}).format(amount):'—';
+  };
+  const chargeDate619=value=>{
+    const raw=String(value||'').trim();if(!raw)return'—';
+    const date=new Date(/^\d{4}-\d{2}-\d{2}$/.test(raw)?raw+'T12:00:00':raw);
+    return Number.isNaN(date.getTime())?raw:date.toLocaleDateString('el-GR',{day:'2-digit',month:'2-digit',year:'numeric'});
+  };
 
   window.viewClientAt=function(i){
     try{
@@ -244,6 +253,22 @@
           const code=String(s.regionCode||'').trim(),r=WH619[code]||s.region||'';
           const contacts=[s.city,s.address,tel619(s.phone),mail619(s.email),s.contact&&esc619(s.contact)].filter(Boolean).join('<br>');
           return `<div class="contact-view-site"><b>${esc619(title)}</b><div>${contacts||'—'}</div><div class="site-meta"><b>Περιφέρεια:</b> ${esc619(r?`${r}${code?' (WH '+code+')':''}`:(code?'WH '+code:'—'))}<br><b>Υπεύθυνος Συντηρητής:</b> ${esc619(s.maintenanceOwner||'—')}</div></div>`;
+        }).join('')}</div></div>`;
+      }
+
+      const charges=(Array.isArray(c.serviceCharges)?c.serviceCharges:[]).filter(x=>x&&typeof x==='object').slice().sort((a,b)=>{
+        const aTime=Date.parse(a.completedAt||a.updatedAt||a.workDate||'')||0;
+        const bTime=Date.parse(b.completedAt||b.updatedAt||b.workDate||'')||0;
+        return bTime-aTime;
+      });
+      if(charges.length){
+        const completedTotal=charges.filter(x=>x.status==='Ολοκληρώθηκε').reduce((sum,x)=>sum+(Number.isFinite(Number(x.amount))?Number(x.amount):0),0);
+        h+=`<div class="contact-view-section"><h3>Χρεώσεις εργασιών (${charges.length})</h3><div class="contact-view-sites"><div class="contact-view-site"><b>Σύνολο ολοκληρωμένων</b><div>${esc619(chargeAmount619(completedTotal))}</div></div>${charges.map(x=>{
+          const completed=x.status==='Ολοκληρώθηκε';
+          const status=completed?'✅ Ολοκληρώθηκε':'🟡 Ενεργή';
+          const title=[x.type,x.title].filter(Boolean).join(' — ')||'Εργασία';
+          const dates=[x.workDate&&('Ημερομηνία εργασίας: '+chargeDate619(x.workDate)),completed&&x.completedAt&&('Ολοκλήρωση: '+chargeDate619(x.completedAt))].filter(Boolean);
+          return `<div class="contact-view-site"><b>${esc619(title)}</b><div>${esc619(status)} • <b>${esc619(chargeAmount619(x.amount))}</b></div><div class="site-meta">${dates.length?dates.map(esc619).join('<br>'):'Χωρίς ημερομηνία'}${x.workRecordId?`<br><b>Κωδικός:</b> ${esc619(x.workRecordId)}`:''}</div></div>`;
         }).join('')}</div></div>`;
       }
 

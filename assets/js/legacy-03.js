@@ -275,7 +275,7 @@ if($('retSafe7'))$('retSafe7').textContent=rs7;
 if($('retSafe3'))$('retSafe3').textContent=rs3;
 if($('retSafeToday'))$('retSafeToday').textContent=rst;
 if($('retSafeOver'))$('retSafeOver').textContent=over.length;
-let n=$('returnsNavCount');n.textContent=over.length||open.length;n.style.display=open.length?'inline-flex':'none'}
+let n=$('returnsNavCount');if(!n)return;n.textContent=over.length||open.length;n.style.display=open.length?'inline-flex':'none'}
 const _renderV63=render;render=function(){_renderV63();fillModuleLists();renderIncoming();renderReturns()};
 const _exportDataV63=exportData;exportData=function(){let b=new Blob([JSON.stringify({app:'ROMVOS Service',version:'6.3',employees:E,vehicles:V,jobs:J,clients:C,board:B,incomingEquipment:INCOMING,pendingReturns:RETURNS,simpleReminders:typeof SIMPLE_REMINDERS!=='undefined'?SIMPLE_REMINDERS:[]},null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='ROMVOS_Service_Backup_'+today()+'.json';a.click();URL.revokeObjectURL(u)};
 fillModuleLists();clearIncoming();clearReturn();renderIncoming();renderReturns();

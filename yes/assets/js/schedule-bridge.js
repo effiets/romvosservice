@@ -68,6 +68,7 @@
         values[key] = JSON.stringify(value);
       }
       window.romvosServiceStorage.replace(values);
+      window.romvosAlertTick?.(true, 'reminder');
       dirty.clear();
       render(); renderBoard();
       for (const name of ['fillModuleLists', 'romvosRefreshContactSuggestions', 'renderSimpleReminders',
@@ -98,7 +99,7 @@
   });
   function lock(on) {
     document.querySelector('.app').inert = on;
-    document.querySelectorAll('.modal, #romvosInAppAlert, #simpleReminderPopup, #orderAlertPopup, #romvosWorkCardAlert')
+    document.querySelectorAll('.modal, #reminderTicker, #romvosInAppAlert, #simpleReminderPopup, #orderAlertPopup')
       .forEach(element => { element.inert = on; });
   }
   // A previous version backed up only scheduling when entering shared mode.

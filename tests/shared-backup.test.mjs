@@ -7,10 +7,16 @@ const state = () => ({
   employees: [{ id: 'EMP-1', name: 'Technician' }],
   vehicles: [{ id: 'VEH-1', plate: 'TEST-1' }],
   jobs: [],
-  drafts: [{ id: 'DRF-1', richTitle: '<b>Appointment</b>' }],
+  drafts: [{ id: 'DRF-1', workRecordId: 'WRK-1', richTitle: '<b>Appointment</b>',
+    clientId: 'CLI-1', client: 'Test customer', type: 'Συντήρηση', charge: 125.5,
+    status: 'Ολοκληρώθηκε', completedAt: '2026-07-29T12:30:00.000Z' }],
   candidates: [],
   board: { '2026-07-29#5': { jobs: [], drafts: ['DRF-1'], emps: ['EMP-1'], vehs: ['VEH-1'] } },
-  clients: [{ id: 'CLI-1', sites: [{ name: 'Branch' }] }],
+  clients: [{ id: 'CLI-1', name: 'Test customer', sites: [{ name: 'Branch' }], serviceCharges: [{
+    workRecordId: 'WRK-1', amount: 125.5, status: 'Ολοκληρώθηκε', workDate: '2026-07-29',
+    completedAt: '2026-07-29T12:30:00.000Z', updatedAt: '2026-07-29T12:30:00.000Z',
+    type: 'Συντήρηση', title: 'Appointment',
+  }] }],
   reminders: [{ id: 'REM-1', text: 'Reminder' }],
   todos: [{ id: 'TODO-1', title: 'Task' }],
   todoArchive: [{ id: 'TODO-2', done: true }],
@@ -37,6 +43,9 @@ test('shared backup contains only all 13 service modules and round trips exactly
   const prepared = prepareServiceBackup(JSON.stringify(payload));
   assert.deepEqual(prepared.state, source);
   assert.equal(prepared.state.board['2026-07-29#5'].drafts[0], 'DRF-1');
+  assert.equal(prepared.state.drafts[0].workRecordId, 'WRK-1');
+  assert.equal(prepared.state.drafts[0].status, 'Ολοκληρώθηκε');
+  assert.equal(prepared.state.clients[0].serviceCharges[0].amount, 125.5);
   assert.equal(prepared.shared.revision, 7);
 });
 

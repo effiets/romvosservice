@@ -1283,11 +1283,27 @@ body.board-mode .board-cell.has-work .job-stack .board-card.job{display:block!im
 .candidate-card .candidate-priority{border-radius:99px;padding:1px 5px;background:#ede9fe;color:#5b21b6;font-weight:700}
 .candidate-card .candidate-priority.high{background:#fff7ed;color:#c2410c}
 .candidate-card .candidate-priority.urgent{background:#fef2f2;color:#b91c1c}
+.board-card.planned-work-completed{border-color:#86efac!important;border-left-color:#16a34a!important;background:#f0fdf4!important;cursor:default!important}
+.board-card.planned-work-completed .candidate-title,.board-card.planned-work-completed .job-title{color:#166534!important}
+.planned-work-summary{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:4px}
+.planned-work-status,.planned-work-charge{display:inline-flex;align-items:center;padding:2px 6px;border-radius:999px;font-size:9px;font-weight:800;line-height:1.3}
+.planned-work-status{background:#dcfce7;color:#166534}.planned-work-charge{background:#e0f2fe;color:#075985}
+.daily-task.planned-work-completed{border-color:#86efac;background:#f0fdf4}.daily-task.planned-work-completed .daily-task-num{background:#16a34a}
 .candidate-empty{display:block;padding:5px 3px;color:#7c8190;font-size:9.5px;line-height:1.25}
 .candidate-editor-box{width:min(760px,96vw)!important;padding:16px!important}
 .candidate-editor-textarea{min-height:180px!important;height:28vh;max-height:48vh;resize:vertical;font-size:16px;line-height:1.35}
 .candidate-editor-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .candidate-editor-hint{margin-top:8px;padding:7px 9px;border-radius:7px;background:#faf5ff;border:1px solid #ddd6fe;color:#5b21b6;font-size:11px}
+.completed-work-toolbar{display:grid;grid-template-columns:minmax(220px,1fr) auto;gap:10px;align-items:end;margin:12px 0}
+.completed-work-total{padding:9px 12px;border:1px solid #bbf7d0;border-radius:8px;background:#f0fdf4;color:#166534;font-size:13px;font-weight:800;white-space:nowrap}
+.completed-work-list{display:grid;gap:8px}
+.completed-work-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start;padding:11px 12px;border:1px solid #bbf7d0;border-left:5px solid #16a34a;border-radius:9px;background:#f7fee7;cursor:pointer;text-align:left;width:100%;color:#0f172a}
+.completed-work-row:hover,.completed-work-row:focus{background:#ecfccb;outline:2px solid #86efac;outline-offset:1px}
+.completed-work-main{min-width:0}.completed-work-main b{display:block;color:#166534;font-size:14px;overflow-wrap:anywhere}
+.completed-work-description{margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere;color:#334155;font-size:12px;line-height:1.35}
+.completed-work-meta{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;color:#64748b;font-size:10px}
+.completed-work-meta span{padding:2px 6px;border-radius:999px;background:#fff;border:1px solid #d1fae5}
+.completed-work-amount{color:#166534;font-size:15px;font-weight:850;white-space:nowrap}.completed-work-empty{padding:28px;text-align:center;color:#64748b;border:1px dashed #cbd5e1;border-radius:9px;background:#f8fafc}
 body.board-mode .board-candidate-section{flex:0 0 auto;margin-bottom:4px;padding-bottom:4px}
 body.board-mode .board-candidate-section .pool-head h3{font-size:10.5px!important;line-height:1.15!important;margin:3px 0!important}
 body.board-mode .board-candidate-section .small{font-size:8.5px!important;line-height:1.15!important;margin:1px 0 3px!important}
@@ -1295,7 +1311,7 @@ body.board-mode .candidate-pool{min-height:72px!important;max-height:138px!impor
 body.board-mode .candidate-card{padding:4px 5px!important;margin:2px 0!important;min-height:32px!important;font-size:10px!important}
 body.board-mode .candidate-card .candidate-title{font-size:10px!important;line-height:1.15!important}
 body.board-mode .candidate-card .candidate-meta{font-size:8px!important;line-height:1.1!important;margin-top:2px!important}
-@media(max-width:720px){.candidate-editor-grid{grid-template-columns:1fr}}
+@media(max-width:720px){.candidate-editor-grid,.completed-work-toolbar{grid-template-columns:1fr}.completed-work-row{grid-template-columns:1fr}.completed-work-amount{justify-self:start}}
 </style>
 
 
@@ -2120,7 +2136,7 @@ body.board-mode:not(.board-planning-fullscreen) #board #poolVehs{
 <img class="romvos-brand-logo" src="assets/images/brand-1.png" alt="ROMVOS SERVICE">
 <span class="brand-title">ROMVOS</span>
 <span class="brand-subtitle">SERVICE</span>
-</div><nav><button class="active" data-tab="board">🧲 Πίνακας</button><button data-tab="reminders">📝 Υπενθυμίσεις <span id="reminderNavCount" class="nav-count" style="display:none">0</span></button><button data-tab="orders">🛒 Παραγγελίες <span id="ordersNavCount" class="nav-count" style="display:none">0</span></button><button data-tab="emps">👷 Τεχνικοί</button><button data-tab="vehs">🚐 Οχήματα</button><button data-tab="clients">📒 Επαφές</button><button data-tab="incoming">📦 Εισερχόμενος Εξοπλισμός <span id="incomingNavCount" class="nav-count" style="display:none">0</span></button><button data-tab="returns">🔄 Εκκρεμείς Επιστροφές <span id="returnsNavCount" class="nav-count" style="display:none">0</span></button></nav><div style="margin:12px 5px;padding-top:10px;border-top:1px solid #334155">
+</div><nav><button class="active" data-tab="board">🧲 Πίνακας</button><button data-tab="reminders">📝 Υπενθυμίσεις <span id="reminderNavCount" class="nav-count" style="display:none">0</span></button><button data-tab="orders">🛒 Παραγγελίες <span id="ordersNavCount" class="nav-count" style="display:none">0</span></button><button data-tab="emps">👷 Τεχνικοί</button><button data-tab="vehs">🚐 Οχήματα</button><button data-tab="clients">📒 Επαφές</button><button data-tab="incoming">📦 Εισερχόμενος Εξοπλισμός <span id="incomingNavCount" class="nav-count" style="display:none">0</span></button></nav><div style="margin:12px 5px;padding-top:10px;border-top:1px solid #334155">
 <button id="romvosBackupButton" class="btn" type="button" onclick="backupAllRomvosData()" style="width:100%;margin-bottom:6px;background:#166534;color:white;font-size:11px" hidden>💾 ΛΗΨΗ BACKUP ΚΟΙΝΗΣ ΒΑΣΗΣ</button>
 <button id="romvosRestoreButton" class="btn" type="button" onclick="document.getElementById('romvosRestoreFile').click()" style="width:100%;background:#e5e7eb;color:#111827;font-size:11px" hidden>📂 ΕΠΑΝΑΦΟΡΑ ΚΟΙΝΗΣ ΒΑΣΗΣ</button>
 <input id="romvosRestoreFile" type="file" accept=".json,application/json" style="display:none" onchange="restoreAllRomvosData(this)">
@@ -2134,7 +2150,7 @@ body.board-mode:not(.board-planning-fullscreen) #board #poolVehs{
   <button id="scheduleOpen" class="btn light" type="button">Κατάσταση κοινής βάσης</button>
 </div>
 </aside><main>
-<section id="board" class="section active"><div class="board-layout"><div class="board-pool"><div class="board-candidate-section"><div class="pool-head"><h3 id="candidatePoolTitle">Υποψήφιες εργασίες επόμενων ημερών</h3><button class="btn primary mini" onclick="addCandidateJob()">+ Νέα</button></div><div class="small">Τις μαζεύεις μέσα στη μέρα και τις σέρνεις στο συνεργείο όταν κλειδώσεις το πρόγραμμα. Μπορείς και να σύρεις εδώ πίσω μια εργασία από συνεργείο.</div><div id="poolCandidates" class="drop-pool candidate-pool" data-kind="candidate"></div></div><div id="poolJobs" class="drop-pool jobs-pool" data-kind="draft" style="display:none!important" aria-hidden="true"></div><div class="resource-bank"><h3>Διαθέσιμοι για την επιλεγμένη ημέρα</h3><div class="bank-label">👷 Τεχνικοί</div><div id="poolEmps" class="drop-pool resource-pool" data-kind="emp"></div><div class="bank-label">🚐 VAN</div><div id="poolVehs" class="drop-pool resource-pool" data-kind="veh"></div></div></div><div class="board-right"><div class="top"><div><h1>Πίνακας Κίνησης Συνεργείων</h1><div class="small">Σχεδιασμός ημέρας και επόμενων ημερών: εργασία, τεχνικοί και VAN.</div></div><div class="actions board-head-actions"><div class="board-week-nav"><button class="btn light" onclick="boardPrevWeek()">◀ Προηγούμενη</button><button class="btn light" onclick="boardNextWeek()">Επόμενη ▶</button></div><button class="btn primary" onclick="boardToday()">Σήμερα</button><button class="btn primary board-planner-fullscreen-open" type="button" onclick="openBoardPlannerFullscreen()" title="Πλήρης οθόνη προγραμματισμού">⛶ Πλήρης οθόνη</button><button class="btn danger board-planner-fullscreen-close" type="button" onclick="closeBoardPlannerFullscreen()" title="Κλείσιμο πλήρους οθόνης">✕ Κλείσιμο</button><button class="btn light" type="button" onclick="openDailyBoardView()">👁 Εργασίες ημέρας</button><div class="board-crew-tools"><select id="boardCrewSelect" title="Επίλεξε συνεργείο"><option value="1">Συνεργείο 1</option><option value="2">Συνεργείο 2</option><option value="3">Συνεργείο 3</option><option value="4">Συνεργείο 4</option><option value="5">Συνεργείο 5</option></select><button class="btn light" type="button" onclick="openCrewBoardView()" title="Προβολή μόνο του επιλεγμένου συνεργείου">👁 Προβολή</button><button class="btn light" type="button" onclick="printSelectedCrew()" title="Εκτύπωση μόνο του επιλεγμένου συνεργείου">🖨️ Εκτύπωση</button></div><button class="btn light" type="button" onclick="printMovementDay()">🖨️ Ημέρα</button><button class="btn light" type="button" onclick="printMovementBoard()">🖨️ Εβδομάδα / PDF</button></div></div><div class="availability-bar">
+<section id="board" class="section active"><div class="board-layout"><div class="board-pool"><div class="board-candidate-section"><div class="pool-head"><h3 id="candidatePoolTitle">Υποψήφιες εργασίες επόμενων ημερών</h3><button class="btn primary mini" onclick="addCandidateJob()">+ Νέα</button></div><div class="small">Τις μαζεύεις μέσα στη μέρα και τις σέρνεις στο συνεργείο όταν κλειδώσεις το πρόγραμμα. Μπορείς και να σύρεις εδώ πίσω μια εργασία από συνεργείο.</div><div id="poolCandidates" class="drop-pool candidate-pool" data-kind="candidate"></div></div><div id="poolJobs" class="drop-pool jobs-pool" data-kind="draft" style="display:none!important" aria-hidden="true"></div><div class="resource-bank"><h3>Διαθέσιμοι για την επιλεγμένη ημέρα</h3><div class="bank-label">👷 Τεχνικοί</div><div id="poolEmps" class="drop-pool resource-pool" data-kind="emp"></div><div class="bank-label">🚐 VAN</div><div id="poolVehs" class="drop-pool resource-pool" data-kind="veh"></div></div></div><div class="board-right"><div class="top"><div><h1>Πίνακας Κίνησης Συνεργείων</h1><div class="small">Σχεδιασμός ημέρας και επόμενων ημερών: εργασία, τεχνικοί και VAN.</div></div><div class="actions board-head-actions"><div class="board-week-nav"><button class="btn light" onclick="boardPrevWeek()">◀ Προηγούμενη</button><button class="btn light" onclick="boardNextWeek()">Επόμενη ▶</button></div><button class="btn primary" onclick="boardToday()">Σήμερα</button><button class="btn primary board-planner-fullscreen-open" type="button" onclick="openBoardPlannerFullscreen()" title="Πλήρης οθόνη προγραμματισμού">⛶ Πλήρης οθόνη</button><button class="btn danger board-planner-fullscreen-close" type="button" onclick="closeBoardPlannerFullscreen()" title="Κλείσιμο πλήρους οθόνης">✕ Κλείσιμο</button><button class="btn light" type="button" onclick="openDailyBoardView()">👁 Εργασίες ημέρας</button><button class="btn light" type="button" onclick="openCompletedWorkList()">✅ Ολοκληρωμένες <span id="completedWorkCount">0</span></button><div class="board-crew-tools"><select id="boardCrewSelect" title="Επίλεξε συνεργείο"><option value="1">Συνεργείο 1</option><option value="2">Συνεργείο 2</option><option value="3">Συνεργείο 3</option><option value="4">Συνεργείο 4</option><option value="5">Συνεργείο 5</option></select><button class="btn light" type="button" onclick="openCrewBoardView()" title="Προβολή μόνο του επιλεγμένου συνεργείου">👁 Προβολή</button><button class="btn light" type="button" onclick="printSelectedCrew()" title="Εκτύπωση μόνο του επιλεγμένου συνεργείου">🖨️ Εκτύπωση</button></div><button class="btn light" type="button" onclick="printMovementDay()">🖨️ Ημέρα</button><button class="btn light" type="button" onclick="printMovementBoard()">🖨️ Εβδομάδα / PDF</button></div></div><div class="availability-bar">
 <div class="av-card av-day-summary"><span class="av-day-label">Επιλεγμένη ημέρα</span><b id="avDay">—</b><span class="av-job-inline">Εργασίες <strong id="avJobCount">0</strong></span></div>
 <div class="av-card">Διαθέσιμοι τεχνικοί<b id="avEmpCount">0</b><div id="avEmpList" class="av-list"></div></div>
 <div class="av-card">Σε άδεια<b id="avLeaveCount">0</b><div id="avLeaveList" class="av-list"></div></div>
@@ -2146,7 +2162,7 @@ body.board-mode:not(.board-planning-fullscreen) #board #poolVehs{
 <section id="emps" class="section"><h1>Τεχνικοί</h1><div class="panel"><input type="hidden" id="empId"><div class="form"><div class="field"><label>Ονοματεπώνυμο</label><input id="empName"></div><div class="field"><label>Ειδικότητα</label><input id="empRole"></div><div class="field"><label>Τηλέφωνο</label><input id="empPhone"></div><div class="field"><label>Εταιρεία</label><select id="empCompany"><option value="">— Επιλογή —</option><option>Ρόμβος Κλίμα</option><option>Ρόμβος Ψυκτική</option></select></div><div class="field"><label>Έναρξη απουσίας</label><input type="date" id="empLeaveFrom"></div><div class="field"><label>Λήξη απουσίας</label><input type="date" id="empLeaveTo"></div><div class="field"><label>Αιτία</label><select id="empLeaveReason"><option value="">Χωρίς απουσία</option><option>Άδεια</option><option>Ασθένεια</option><option>Ρεπό</option><option>Εκπαίδευση</option><option>Άλλο</option></select></div></div><div class="actions" style="margin-top:8px"><button class="btn primary" onclick="saveEmp()">Αποθήκευση</button><button class="btn light" onclick="clearEmp()">Καθαρισμός</button></div></div><div class="panel" id="empList"></div></section>
 <section id="vehs" class="section"><h1>Οχήματα</h1><div class="panel"><input type="hidden" id="vehId"><div class="form"><div class="field"><label>Πινακίδα</label><input id="vehPlate"></div><div class="field"><label>Μάρκα / Μοντέλο</label><input id="vehModel"></div><div class="field"><label>Εταιρεία</label><select id="vehCompany"><option value="">— Επιλογή —</option><option>Ρόμβος Κλίμα</option><option>Ρόμβος Ψυκτική</option></select></div><div class="field"><label>Κατάσταση οχήματος</label><select id="vehCondition"><option value="ok">🟢 Σε λειτουργία / Διαθέσιμο</option><option value="out">🔴 Ακίνητο / Εκτός λειτουργίας</option></select></div><div class="field full"><label>Πρόβλημα / Αιτία ακινησίας</label><textarea id="vehProblem" placeholder="π.χ. βλάβη κινητήρα, συνεργείο, πρόβλημα συμπλέκτη..."></textarea><div class="small">Όταν το όχημα είναι «Ακίνητο / Εκτός λειτουργίας», δεν μπορεί να ανατεθεί σε συνεργείο.</div></div></div><div class="actions" style="margin-top:8px"><button class="btn primary" onclick="saveVeh()">Αποθήκευση</button><button class="btn light" onclick="clearVeh()">Καθαρισμός</button></div></div><div class="panel" id="vehList"></div></section>
 <section id="clients" class="section">
-<div class="top"><div><h1>Επαφές</h1><div class="small">Όλες οι επαφές — οι Lidl, Μασούτης και Electra εμφανίζονται πρώτοι. Μόνο λειτουργικά στοιχεία, χωρίς οικονομικά δεδομένα.</div></div>
+<div class="top"><div><h1>Επαφές</h1><div class="small">Όλες οι επαφές — οι Lidl, Μασούτης και Electra εμφανίζονται πρώτοι. Περιλαμβάνεται και το ιστορικό χρεώσεων των εργασιών.</div></div>
 <div class="actions"><button class="btn light" onclick="mergeDuplicateClients(true)">🔗 Συγχώνευση διπλών</button><button class="btn primary" onclick="openNewClientEditor()">➕ Νέο κατάστημα / επαφή</button></div></div>
 <div id="clientEditorPanel" class="panel"><div class="client-editor-head"><h3 id="clientEditorTitle">Νέα επαφή</h3><button class="btn light" onclick="closeClientEditor()">✕ Κλείσιμο</button></div><div class="small contact-editor-hint">Διάλεξε <b>Κατηγορία / Αλυσίδα</b>. Για Lidl ανοίγουν WH, FM και FMA· για Μασούτη τα στοιχεία καταστήματος· για Electra οι υπεύθυνοι ξενοδοχείου.</div><input type="hidden" id="cliId"><div class="form"><div class="field"><label>Επωνυμία / Όνομα</label><input id="cliName"></div><div class="field"><label>Κατηγορία / Αλυσίδα</label><select id="cliCategory" onchange="toggleContactSections()"><option value="">Λοιπή επαφή</option><option value="LIDL">LIDL</option><option value="Μασούτης">Μασούτης</option><option value="Electra Hotels">Electra Hotels</option></select></div><div class="field"><label>Κύριο τηλέφωνο</label><input id="cliPhone"></div><div class="field"><label>Κύριο Email</label><input id="cliEmail" type="email"></div><input type="hidden" id="cliVat"><input type="hidden" id="cliTaxOffice">
 <div class="field"><label>Επιπλέον τηλέφωνα</label><textarea id="cliExtraPhones" style="min-height:62px" placeholder="Ένα τηλέφωνο ανά γραμμή"></textarea></div>
@@ -2298,7 +2314,7 @@ body.board-mode:not(.board-planning-fullscreen) #board #poolVehs{
 <div class="form" style="margin-top:8px"><div class="field full"><label>Τι περιλαμβάνει / Συνοδευτικά</label><textarea id="inContents" placeholder="Τηλεχειριστήρια, καλώδια, βίδες, καπάκια, συσκευασία..."></textarea></div><div class="field full"><label>Περιγραφή προβλήματος / Κατάσταση παραλαβής</label><textarea id="inProblem"></textarea></div><div class="field full"><label>Διάγνωση / Εργασίες</label><textarea id="inDiagnosis"></textarea></div><div class="field"><label>Τελική κατάληξη</label><select id="inOutcome"><option value="">—</option><option>Παραδόθηκε στον πελάτη</option><option>Παραδόθηκε σε μεταφορική</option><option>Επιστράφηκε στον προμηθευτή</option><option>Παραμένει στην αποθήκη</option><option>Για επισκευή αργότερα</option><option>Για ανταλλακτικά</option><option>Προς καταστροφή</option></select></div><div class="field"><label>Θέση αποθήκευσης</label><input id="inLocation" placeholder="Ράφι, παλέτα, ντουλάπι..."></div><div class="field"><label>Ημερομηνία παράδοσης / εξόδου</label><input type="date" id="inExitDate"></div><div class="field"><label>Τρόπος παράδοσης</label><select id="inDeliveryMethod"><option value="">—</option><option>Παραλαβή από πελάτη</option><option>Μεταφορική</option><option>Courier</option><option>Συνεργείο Ρόμβος</option><option>Συνεργάτης</option></select></div><div class="field full"><label>Γενικές σημειώσεις</label><textarea id="inNotes"></textarea></div></div><div class="actions" style="margin-top:9px"><button class="btn primary" onclick="saveIncoming()">Αποθήκευση</button><button class="btn danger" id="inDeleteBtn" style="display:none" onclick="deleteIncoming()">Διαγραφή</button></div></div>
 <div class="module-list"><div class="filters"><div class="field"><label>Αναζήτηση</label><input id="inSearch" placeholder="Επαφή, μοντέλο, serial, θέση..." oninput="renderIncoming()"></div><div class="field"><label>Κατάσταση</label><select id="inFilterStatus" onchange="renderIncoming()"><option value="">Όλες</option><option>Παραλήφθηκε</option><option>Αναμονή ελέγχου</option><option>Υπό έλεγχο</option><option>Αναμονή ανταλλακτικού</option><option>Έτοιμο για παράδοση</option><option>Παραμένει στην αποθήκη</option><option>Παραδόθηκε</option><option>Για ανταλλακτικά</option></select></div></div><div class="wrap" style="max-height:73vh"><table><thead><tr><th>Ημερομηνία</th><th>Επαφή</th><th>Αντικείμενα</th><th>Κατάσταση</th><th>Θέση</th><th></th></tr></thead><tbody id="incomingBody"></tbody></table></div></div></div></section>
 
-<section id="returns" class="section"><div class="top"><div><h1>🔄 Εκκρεμείς Επιστροφές</h1><div class="small">Ανταλλακτικά που στάλθηκαν και αναμένεται επιστροφή ελαττωματικού ή άλλου αντικειμένου.</div></div><button class="btn primary" style="margin-left:auto" onclick="newReturn()">+ Νέα εκκρεμότητα</button></div><div class="module-kpis"><div class="kpi">Ανοικτές<b id="retKpiOpen">0</b></div><div class="kpi">Λήγουν σε 7 ημέρες<b id="retKpiSoon">0</b></div><div class="kpi">Εκπρόθεσμες<b id="retKpiOver">0</b></div><div class="kpi">Παραλήφθηκαν<b id="retKpiReceived">0</b></div></div>
+<section hidden inert style="display:none!important" id="returns" class="section"><div class="top"><div><h1>🔄 Εκκρεμείς Επιστροφές</h1><div class="small">Ανταλλακτικά που στάλθηκαν και αναμένεται επιστροφή ελαττωματικού ή άλλου αντικειμένου.</div></div><button class="btn primary" style="margin-left:auto" onclick="newReturn()">+ Νέα εκκρεμότητα</button></div><div class="module-kpis"><div class="kpi">Ανοικτές<b id="retKpiOpen">0</b></div><div class="kpi">Λήγουν σε 7 ημέρες<b id="retKpiSoon">0</b></div><div class="kpi">Εκπρόθεσμες<b id="retKpiOver">0</b></div><div class="kpi">Παραλήφθηκαν<b id="retKpiReceived">0</b></div></div>
 <div class="return-safe-status compact">
   <span>🟡 4–7 ημέρες: <b id="retSafe7">0</b></span>
   <span>🟠 1–3 ημέρες: <b id="retSafe3">0</b></span>
@@ -2421,6 +2437,20 @@ body.board-mode:not(.board-planning-fullscreen) #board #poolVehs{
         </select>
       </div>
     </div>
+    <div class="candidate-editor-grid">
+      <div class="field">
+        <label for="candidateEditorCharge">Χρέωση (€)</label>
+        <input id="candidateEditorCharge" type="text" inputmode="decimal" autocomplete="off" placeholder="π.χ. 120,00">
+        <div class="small">Η χρέωση αποθηκεύεται και στο ιστορικό της επιλεγμένης επαφής.</div>
+      </div>
+      <div class="field">
+        <label for="candidateEditorStatus">Κατάσταση εργασίας</label>
+        <select id="candidateEditorStatus">
+          <option value="Ενεργή">Ενεργή</option>
+          <option value="Ολοκληρώθηκε">✅ Ολοκληρώθηκε</option>
+        </select>
+      </div>
+    </div>
     <div class="candidate-editor-hint" id="candidateEditorHint">📌 Στο τέλος της ημέρας σύρε την κάρτα στο συνεργείο και στην ημέρα που αποφάσισες. Τότε γίνεται κανονική πρόχειρη εργασία του προγράμματος.</div>
     <div class="actions" style="justify-content:flex-end;margin-top:10px">
       <button class="btn light" type="button" onclick="closeCandidateEditor()">Άκυρο</button>
@@ -2533,6 +2563,19 @@ body.board-mode:not(.board-planning-fullscreen) #board #poolVehs{
       <button class="btn light" type="button" onclick="closeDailyBoardView()">✕ Κλείσιμο</button>
     </div>
     <div id="dailyBoardViewBody" class="daily-view-grid"></div>
+  </div>
+</div>
+<div id="completedWorkModal" class="daily-view-modal" onclick="if(event.target===this)closeCompletedWorkList()">
+  <div class="daily-view-box">
+    <div class="daily-view-head">
+      <div><h2>✅ Ολοκληρωμένες εργασίες</h2><div class="small">Ιστορικό ολοκληρώσεων και χρεώσεων για έλεγχο.</div></div>
+      <button class="btn light" type="button" onclick="closeCompletedWorkList()">✕ Κλείσιμο</button>
+    </div>
+    <div class="completed-work-toolbar">
+      <div class="field"><label for="completedWorkSearch">Αναζήτηση</label><input type="search" id="completedWorkSearch" placeholder="Πελάτης, εργασία, είδος ή συνεργείο..." oninput="renderCompletedWorkList()"></div>
+      <div id="completedWorkTotal" class="completed-work-total">0 εργασίες • 0,00 €</div>
+    </div>
+    <div id="completedWorkList" class="completed-work-list"></div>
   </div>
 </div>
 <div id="printArea"></div>
@@ -2704,33 +2747,39 @@ body.board-mode nav button{font-size:12px!important;padding:8px 9px!important;ma
 @media(max-width:560px){#romvosInAppAlert{left:10px!important;right:10px!important;bottom:10px!important;width:auto!important}#romvosInAppMove{grid-template-columns:1fr 92px!important}#romvosInAppMove .btn{grid-column:1/-1!important}}
 </style>
 
-<script id="romvos-v6537-unified-alerts-final" src="assets/js/legacy-21.js"></script>
+<style>
+#simpleReminderPopup.reminder-popup.show{display:none!important}
+#reminderTicker{position:fixed;inset:auto 0 0;z-index:9999;display:flex;align-items:center;background:#172b46;border-top:2px solid #fbbf24;overflow:hidden;padding-bottom:env(safe-area-inset-bottom)}
+#tickerLabel{background:#fbbf24;color:#172b46;font:700 14px/42px system-ui;padding:0 14px;cursor:pointer;border:none;white-space:nowrap}
+#tickerWindow{flex:1;min-width:0;overflow:hidden}
+#reminderTrack:empty{animation:none}
+#reminderTrack:empty::before{content:"Καμία ενεργή υπενθύμιση";color:white;font:500 14px/42px system-ui;padding-left:14px}
+@media(max-width:520px){#tickerLabel span{display:none}}
+#reminderTrack{display:flex;width:max-content;min-width:100%;animation:reminderScroll var(--duration,24s) linear infinite}
+.tickerGroup{display:flex;min-width:100vw}
+#reminderTrack button{flex:1 0 auto;white-space:nowrap;background:transparent;color:white;font:600 15px/42px system-ui;border:0;padding:0 32px;cursor:pointer;text-align:left}
+#reminderTrack button:is(:hover,:focus-visible){background:#294568;color:#fde68a;text-decoration:underline}
+#reminderTicker:hover #reminderTrack{animation-play-state:paused}
+@keyframes reminderScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+#tickerWindow:has(:focus-visible){overflow-x:auto}
+#reminderTicker:has(:focus-visible) #reminderTrack{animation:none}
+#reminderTicker:has(:focus-visible) .tickerGroup + .tickerGroup{display:none}
+@media(prefers-reduced-motion:reduce){.tickerGroup + .tickerGroup{display:none}#tickerWindow{overflow-x:auto}#reminderTrack{animation:none}}
+@media screen{
+ body{padding-bottom:calc(44px + env(safe-area-inset-bottom))}
+ body.board-mode .app,body.board-mode.board-planning-fullscreen .app{height:calc(100vh - 44px - env(safe-area-inset-bottom))!important;height:calc(100dvh - 44px - env(safe-area-inset-bottom))!important}
+ body.board-mode main,body.board-mode.board-planning-fullscreen main,body.board-mode.board-planning-fullscreen #board{height:100%!important}
+}
+@media print{#reminderTicker{display:none}}
+</style>
+<div id="reminderTicker" role="region" aria-label="Υπενθυμίσεις">
+  <button type="button" id="tickerLabel" aria-label="Άνοιγμα υπενθυμίσεων" onclick="openSimpleReminders()">🔔<span> Υπενθυμίσεις</span></button>
+  <div id="tickerWindow"><div id="reminderTrack"></div></div>
+</div>
+<script id="romvos-v6537-unified-alerts-final" src="assets/js/legacy-21.js?v=20261216-3"></script>
 
 
 <script id="romvos-v6538-double-beep" src="assets/js/legacy-22.js"></script>
-
-
-<style id="romvos-v6540-work-card-style">
-#romvosWorkCardAlert{display:none;position:fixed;inset:0;z-index:400000;background:#0f172a66;align-items:center;justify-content:center;padding:14px}
-#romvosWorkCardAlert.show{display:flex}
-#romvosWorkCardAlert .wc-box{width:min(390px,calc(100vw - 28px));background:#fff;border:1px solid #cbd5e1;border-top:5px solid #2563eb;border-radius:12px;box-shadow:0 22px 65px #0005;padding:15px}
-#romvosWorkCardAlert .wc-title{font-size:18px;font-weight:900;color:#172033;margin-bottom:8px}
-#romvosWorkCardAlert .wc-text{font-size:14px;line-height:1.45;color:#334155;margin-bottom:5px}
-#romvosWorkCardAlert .wc-time{font-size:13px;font-weight:800;color:#1d4ed8;margin-top:5px}
-#romvosWorkCardAlert .wc-actions{display:flex;justify-content:flex-end;margin-top:14px;padding-top:10px;border-top:1px solid #e5e7eb}
-#romvosWorkCardAlert .wc-actions .btn{font-size:12px;padding:7px 11px}
-</style>
-<div id="romvosWorkCardAlert" role="alertdialog" aria-modal="true" aria-labelledby="romvosWorkCardTitle">
-  <div class="wc-box">
-    <div id="romvosWorkCardTitle" class="wc-title">Κάρτα Εργασίας</div>
-    <div id="romvosWorkCardText" class="wc-text">Υπενθύμιση για χτύπημα κάρτας εργασίας.</div>
-    <div id="romvosWorkCardTime" class="wc-time"></div>
-    <div class="wc-actions">
-      <button type="button" class="btn good" onclick="romvosConfirmWorkCard()" title="Επιβεβαίωση ότι χτύπησες κάρτα">✓ Χτύπησα κάρτα</button>
-    </div>
-  </div>
-</div>
-<script id="romvos-v6540-work-card-reminder" src="assets/js/legacy-23.js"></script>
 
 
 <script src="assets/js/legacy-24.js"></script>
