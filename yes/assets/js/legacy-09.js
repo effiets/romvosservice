@@ -9,6 +9,7 @@
   function parseExtraContacts(v){return String(v||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(line=>{const p=line.split('|').map(x=>x.trim());return{role:p[0]||'',name:p[1]||'',phone:p[2]||'',email:p[3]||''}})}
   function regionFrom(c){const code=String(c?.regionCode||'').trim();return (c?.region||'').trim()||REGION_BY_WH[code]||''}
   function regionDisplay(c){const code=String(c?.regionCode||'').trim(),name=regionFrom(c);if(name&&code)return `${name} (WH ${code})`;return name||(code?`WH ${code}`:'')}
+  const { chainOfContact, chainLabel } = window.romvosContactChains;
   function isMajor(c){const ch=chainOfContact(c);return ch==='lidl'||ch==='masoutis'||ch==='electra'}
   function majorRank(c){const ch=chainOfContact(c);return ch==='lidl'?0:ch==='masoutis'?1:ch==='electra'?2:3}
   function syncRegions(obj){if(!obj||typeof obj!=='object')return false;let changed=false,code=String(obj.regionCode||'').trim();if(code&&REGION_BY_WH[code]&&obj.region!==REGION_BY_WH[code]){obj.region=REGION_BY_WH[code];changed=true}if(Array.isArray(obj.sites))obj.sites.forEach(s=>{const sc=String(s.regionCode||'').trim();if(sc&&REGION_BY_WH[sc]&&s.region!==REGION_BY_WH[sc]){s.region=REGION_BY_WH[sc];changed=true}});return changed}

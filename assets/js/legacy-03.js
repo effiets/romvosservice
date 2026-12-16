@@ -288,7 +288,7 @@ function orderClosed(x){return ['Ολοκληρώθηκε','Ακυρώθηκε']
 function orderProblem(x){return ['Μερική παραλαβή / Αναμονή υπολοίπων','Λάθος υλικά / Αναμονή διόρθωσης'].includes(x.status)}
 function orderQuoteDeadline(x){return x.quoteDueDate||(x.requestDate?addDays(x.requestDate,2):'')}
 function orderAlertInfo(x){
- if(orderClosed(x))return null;
+ if(x.kind==='part'||orderClosed(x))return null;
  if(x.status==='Αναμονή προσφοράς'){const d=orderQuoteDeadline(x);if(d&&d<today())return {type:'quote',due:d,label:'Δεν ήρθε απάντηση στην προσφορά'};}
  if(['Παραγγέλθηκε / Αναμονή παραλαβής','Μερική παραλαβή / Αναμονή υπολοίπων','Λάθος υλικά / Αναμονή διόρθωσης'].includes(x.status)){const d=x.expectedDate;if(d&&d<today())return {type:'order',due:d,label:'Καθυστέρησε η παραγγελία / παραλαβή'};}
  return null;
@@ -402,9 +402,10 @@ function setOrderStatus(status){
 function orderShortText(v,n=110){v=String(v||'').replace(/\s+/g,' ').trim();return v.length>n?v.slice(0,n-1)+'…':v}
 function renderOrders(){
  if(!$('ordersBody'))return;
+ const supplierOrders=ORDERS.filter(x=>x.kind!=='part');
  fillOrderSuppliers();
  const q=(($('ordSearch')?.value)||'').toLowerCase(),st=$('ordFilterStatus')?.value||'',view=$('ordFilterOpen')?.value||'open';
- let list=ORDERS.filter(x=>!st||x.status===st).filter(x=>view==='open'?!orderClosed(x):view==='closed'?orderClosed(x):true).filter(x=>!q||JSON.stringify(x).toLowerCase().includes(q));
+ let list=supplierOrders.filter(x=>!st||x.status===st).filter(x=>view==='open'?!orderClosed(x):view==='closed'?orderClosed(x):true).filter(x=>!q||JSON.stringify(x).toLowerCase().includes(q));
  list.sort((a,b)=>Number(orderClosed(a))-Number(orderClosed(b))||String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
  $('ordersBody').innerHTML=list.length?list.map(x=>{
    const alertInfo=orderAlertInfo(x),overdue=!!alertInfo,rowcls=overdue?'order-overdue':orderProblem(x)?'order-problem':'';
@@ -412,9 +413,9 @@ function renderOrders(){
    const pendingRow=pending?`<tr class="order-pending-row ${rowcls}"><td colspan="7"><div class="order-pending-box"><b>⚠️ Εκκρεμότητα:</b><span class="order-pending-text">${esc(pending)}</span></div></td></tr>`:'';
    return `<tr class="order-main-row ${rowcls}"><td><b>${esc(x.code)}</b><div class="small">${esc(x.supplierRef||'')}</div></td><td><b>${esc(x.supplier)}</b></td><td class="order-preview"><b>${esc(x.title||'—')}</b>${preview?`<small>${esc(preview)}</small>`:''}</td><td><span class="badge ${orderStatusClass(x.status)}">${esc(x.status)}</span></td><td>${esc(x.status==='Αναμονή προσφοράς'?(orderQuoteDeadline(x)||'—'):(x.expectedDate||'—'))}${overdue?`<div class="bad">${alertInfo.type==='quote'?'ΧΩΡΙΣ ΑΠΑΝΤΗΣΗ':'ΚΑΘΥΣΤΕΡΗΣΕ'}</div>`:''}</td><td>${x.updatedAt?new Date(x.updatedAt).toLocaleDateString('el-GR'):'—'}</td><td><div class="order-row-actions"><button class="btn light" title="Προβολή ολόκληρης παραγγελίας" onclick="viewOrder('${x.id}')"><span>👁️</span> Προβολή</button><button class="btn light" title="Επεξεργασία" onclick="editOrder('${x.id}')"><span>✏️</span> Επεξεργασία</button></div></td></tr>${pendingRow}`;
  }).join(''):'<tr><td colspan="7">Δεν υπάρχουν καταχωρίσεις με αυτά τα φίλτρα.</td></tr>';
- const quotes=ORDERS.filter(x=>x.status==='Αναμονή προσφοράς').length;
- const waiting=ORDERS.filter(x=>['Προσφορά ελήφθη','Παραγγέλθηκε / Αναμονή παραλαβής'].includes(x.status)).length;
- const problems=ORDERS.filter(orderProblem).length,done=ORDERS.filter(x=>x.status==='Ολοκληρώθηκε').length,open=ORDERS.filter(x=>!orderClosed(x)).length;
+ const quotes=supplierOrders.filter(x=>x.status==='Αναμονή προσφοράς').length;
+ const waiting=supplierOrders.filter(x=>['Προσφορά ελήφθη','Παραγγέλθηκε / Αναμονή παραλαβής'].includes(x.status)).length;
+ const problems=supplierOrders.filter(orderProblem).length,done=supplierOrders.filter(x=>x.status==='Ολοκληρώθηκε').length,open=supplierOrders.filter(x=>!orderClosed(x)).length;
  $('ordKpiQuotes').textContent=quotes;$('ordKpiWaiting').textContent=waiting;$('ordKpiProblems').textContent=problems;$('ordKpiDone').textContent=done;
  updateOrderAlerts();
  const n=$('ordersNavCount');if(n){n.textContent=open;n.style.display=open?'inline-flex':'none'}

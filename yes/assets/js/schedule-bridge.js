@@ -22,6 +22,7 @@
   const editors = [
     { field: 'clients', prefix: /^(cli|clientSite)/, clear: ['clearClient'], ids: ['cliId', 'cliName'] },
     { field: 'reminders', prefix: /^simpleRem/, clear: ['clearSimpleReminder'], ids: ['simpleRemId', 'simpleRemText'] },
+    { field: 'orders', prefix: /^part[A-Z]/, clear: ['clearPart'], ids: ['partId', 'partCode', 'partName'] },
     { field: 'orders', prefix: /^ord/, clear: ['clearOrder'], ids: ['ordId', 'ordSupplier', 'ordTitle'] },
     { field: 'incoming', prefix: /^(in[A-Z]|eq-)/, clear: ['clearIncoming'], ids: ['inId', 'inContact', 'inProblem'] },
     { field: 'returns', prefix: /^ret/, clear: ['clearReturn'], ids: ['retId', 'retContact', 'retSentItem'] },
@@ -72,11 +73,11 @@
       dirty.clear();
       render(); renderBoard();
       for (const name of ['fillModuleLists', 'romvosRefreshContactSuggestions', 'renderSimpleReminders',
-        'renderOrders', 'renderIncoming', 'renderReturns', 'updateReminderDueBanner']) window[name]?.();
+        'renderOrders', 'renderParts', 'renderIncoming', 'renderReturns', 'updateReminderDueBanner']) window[name]?.();
     } finally { applying = false; }
   }
   function editorOpen() {
-    return Boolean(document.querySelector('.modal.open, #romvosInAppMove.show')) || dirty.size > 0
+    return Boolean(document.querySelector('.modal.open, #partDialog[open], #romvosInAppMove.show')) || dirty.size > 0
       || ['empName', 'vehPlate', ...editors.flatMap(editor => editor.ids)]
         .some(id => Boolean(document.getElementById(id)?.value.trim()));
   }

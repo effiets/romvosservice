@@ -13,6 +13,7 @@
     const ch=chainOfContact(c);
     return ch==='lidl'?'LIDL':ch==='masoutis'?'Μασούτης':ch==='electra'?'Electra Hotels':(c?.category||'—');
   }
+  window.romvosContactChains = { chainOfContact, chainLabel };
   function value(v){return (v===undefined||v===null||String(v).trim()==='')?'—':String(v)}
   function item(label,val){return `<div class="contact-view-item"><b>${esc(label)}</b><span>${esc(value(val))}</span></div>`}
   function section(title,items){const rows=items.filter(x=>x&&x[0]);return `<div class="contact-view-section"><h3>${esc(title)}</h3><div class="contact-view-grid">${rows.map(x=>item(x[0],x[1])).join('')}</div></div>`}

@@ -125,3 +125,26 @@ test('a locally saved form stops blocking activation after its controller clears
   await new Promise(resolve => queueMicrotask(resolve));
   assert.equal(app.bridge.editorOpen(), false);
 });
+
+test('part orders keep their client and prices when shared orders refresh', () => {
+  const app = fixture();
+  const supplier = { id: 'ORD-1', supplier: 'Supplier' };
+  const part = { id: 'PART-1', kind: 'part', clientId: 'CLI-1', buy: 1045, sell: 2000, status: '' };
+  const snapshot = app.bridge.capture();
+  snapshot.clients = [{ id: part.clientId, name: 'Customer' }];
+  snapshot.orders = [supplier];
+  let refreshes = 0;
+  app.win.renderParts = () => refreshes++;
+  app.bridge.apply(snapshot);
+  app.storage.setItem('romvos_supplier_orders', JSON.stringify([part, supplier]));
+  const saved = app.bridge.capture();
+  assert.deepEqual(clone(saved.orders), [part, supplier]);
+  app.bridge.apply(saved);
+  assert.equal(refreshes, 2);
+  assert.equal(app.saves(), 1);
+  assert.equal(app.context.ORDERS[0].clientId, app.context.C[0].id);
+  app.input('partsQuery');
+  assert.equal(app.bridge.editorOpen(), false);
+  app.input('partBuy');
+  assert.equal(app.bridge.editorOpen(), true);
+});

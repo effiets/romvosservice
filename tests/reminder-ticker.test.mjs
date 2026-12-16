@@ -11,7 +11,7 @@ test('open reminders scroll without popups and open their own record', () => {
     replaceChildren() { this.children = [] },
     setAttribute() {}
   });
-  const reminderTrack = element(), reminderTicker = element();
+  const reminderTrack = element(), reminderTicker = element(), reminderNavCount = element();
   const calls = [];
   const due = { date: '2000-01-01', text: 'Ανάκληση' };
   const data = {
@@ -27,7 +27,7 @@ test('open reminders scroll without popups and open their own record', () => {
     readyState: 'loading', addEventListener() {}, createElement: element,
     getElementById(id) {
       assert.notEqual(id, 'romvosInAppBody');
-      return { reminderTrack, reminderTicker }[id];
+      return { reminderTrack, reminderTicker, reminderNavCount }[id];
     },
     querySelector(selector) { return { click: () => calls.push(selector) } }
   };
@@ -35,7 +35,8 @@ test('open reminders scroll without popups and open their own record', () => {
     { window, document, localStorage: { getItem: key => JSON.stringify(data[key]) } });
   window.romvosAlertTick();
   const group = reminderTrack.firstChild;
-  assert.equal(group.children.length, 3);
+  assert.equal(group.children.length, 4);
+  assert.equal(reminderNavCount.textContent, group.children.length);
   window.romvosAlertTick();
   assert.equal(reminderTrack.firstChild, group);
   group.children[1].onclick();
@@ -45,5 +46,6 @@ test('open reminders scroll without popups and open their own record', () => {
   data.romvos_simple_reminders = [];
   window.romvosAlertTick();
   assert.equal(reminderTrack.children.length, 0);
+  assert.equal(reminderNavCount.style.display, 'none');
   assert.ok(!reminderTicker.hidden);
 });

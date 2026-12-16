@@ -23,10 +23,8 @@ function mk(kind,x,m,title,info,sub,date,time){return {kind,id:x.id||'',moment:m
 
 function collect(){
  const now=new Date(),out=[];
- // Απλές υπενθυμίσεις
- read(KEYS.reminder).forEach(r=>{if(!r||r.done||/^TEST(?:-|$)/i.test(String(r.id||'')))return;let m=dt(r.date,r.time||'09:00');if(r.snoozeUntil){const sn=new Date(r.snoozeUntil);if(!Number.isNaN(sn.getTime())&&sn>now)return}out.push(mk('reminder',r,m,r.text||'Υπενθύμιση','', 'reminder',r.date,r.time||'09:00'))});
  // Παραγγελίες
- read(KEYS.orders).forEach(x=>{if(!x||closedOrder(x)||isFutureSnooze(x,now))return;let date='',sub='',info='';if(x.status==='Αναμονή προσφοράς'){date=x.quoteDueDate||(x.requestDate?addDays(x.requestDate,2):'');sub='quote';info=['Κατάσταση: '+(x.status||''),x.pending?('Εκκρεμότητα: '+x.pending):'',x.notes?('Σημείωση: '+x.notes):''].filter(Boolean).join('\n')}else if(['Παραγγέλθηκε / Αναμονή παραλαβής','Μερική παραλαβή / Αναμονή υπολοίπων','Λάθος υλικά / Αναμονή διόρθωσης'].includes(x.status)){date=x.expectedDate;sub='delivery';info=['Κατάσταση: '+(x.status||''),x.pending?('Εκκρεμότητα: '+x.pending):'',x.notes?('Σημείωση: '+x.notes):''].filter(Boolean).join('\n')}if(!date)return;let m=dt(date,'09:00');if(!m||m>now)return;out.push(mk('orders',x,m,[x.supplier,x.title||x.code].filter(Boolean).join(' — '),info,sub,date,'09:00'))});
+ read(KEYS.orders).forEach(x=>{if(!x||x.kind==='part'||closedOrder(x)||isFutureSnooze(x,now))return;let date='',sub='',info='';if(x.status==='Αναμονή προσφοράς'){date=x.quoteDueDate||(x.requestDate?addDays(x.requestDate,2):'');sub='quote';info=['Κατάσταση: '+(x.status||''),x.pending?('Εκκρεμότητα: '+x.pending):'',x.notes?('Σημείωση: '+x.notes):''].filter(Boolean).join('\n')}else if(['Παραγγέλθηκε / Αναμονή παραλαβής','Μερική παραλαβή / Αναμονή υπολοίπων','Λάθος υλικά / Αναμονή διόρθωσης'].includes(x.status)){date=x.expectedDate;sub='delivery';info=['Κατάσταση: '+(x.status||''),x.pending?('Εκκρεμότητα: '+x.pending):'',x.notes?('Σημείωση: '+x.notes):''].filter(Boolean).join('\n')}if(!date)return;let m=dt(date,'09:00');if(!m||m>now)return;out.push(mk('orders',x,m,[x.supplier,x.title||x.code].filter(Boolean).join(' — '),info,sub,date,'09:00'))});
  // Εισερχόμενος εξοπλισμός — μόνο όταν έχει οριστεί υπενθύμιση
  read(KEYS.incoming).forEach(x=>{if(!x||closedIncoming(x)||!x.reminderDate)return;let m=dt(x.reminderDate,x.reminderTime||'09:00');if(!m||m>now||isFutureSnooze(x,now))return;const items=(x.items||[]).map(i=>[i.type,i.brand,i.model,i.serial].filter(Boolean).join(' ')).filter(Boolean).join(', ');const info=[items?('Εξοπλισμός: '+items):'',x.status?('Κατάσταση: '+x.status):'',x.problem?('Πρόβλημα: '+x.problem):'',x.notes?('Σημείωση: '+x.notes):''].filter(Boolean).join('\n');out.push(mk('incoming',x,m,x.contact||'Εισερχόμενος εξοπλισμός',info,'reminder',x.reminderDate,x.reminderTime||'09:00'))});
  return out.filter(a=>!dismissed.has(a.sig)).sort((a,b)=>(a.moment??Infinity)-(b.moment??Infinity));
@@ -114,10 +112,9 @@ function updateTicker(items){
  track.style.setProperty('--duration',Math.max(10,track.firstChild.scrollWidth/60)+'s');
 }
 function tick(force=false,kind=''){
- const all=collect();
- updateTicker(all.filter(x=>x.kind==='reminder'));
+ updateReminderBadge();
  if(kind==='reminder'||$('romvosInAppAlert')?.classList.contains('show'))return;
- const a=all.find(x=>x.kind!=='reminder'&&(!kind||x.kind===kind));
+ const a=collect().find(x=>!kind||x.kind===kind);
  if(a)render(a,false);
 }
 window.romvosAlertTick=tick;
@@ -155,10 +152,20 @@ function wrapModuleSaves(){
  if(typeof oldSR==='function')window.saveReturn=function(){const id=$('retId')?.value||'',time=$('retReminderTime')?.value||'09:00',before=new Set(read(KEYS.returns).map(x=>x.id));const r=oldSR.apply(this,arguments);let a=read(KEYS.returns),target=id?a.find(x=>x.id===id):a.find(x=>!before.has(x.id));if(target){target.reminderTime=time;target.alertSnoozeUntil='';write(KEYS.returns,a);try{if(typeof RETURNS!=='undefined')RETURNS=a;renderReturns?.()}catch(e){}}return r};
 }
 function addTestButton(tab,fn,label='🧪 Δοκιμή υπενθύμισης'){const sec=$(tab);if(!sec)return;const actions=sec.querySelector('.top .actions')||sec.querySelector('.top');if(!actions||actions.querySelector('[data-romvos-alert-test]'))return;const b=document.createElement('button');b.type='button';b.className='btn light';b.dataset.romvosAlertTest='1';b.textContent=label;b.title='Δοκιμή του popup μέσα στο ROMVOS';b.onclick=fn;actions.appendChild(b)}
-function arrangeMenu(){const nav=document.querySelector('aside nav');if(!nav)return;nav.querySelectorAll('.romvos-menu-separator').forEach(x=>x.remove());const groups=[['board'],['reminders'],['orders','incoming'],['clients'],['emps','vehs']];groups.forEach((g,gi)=>{g.forEach(tab=>{const b=nav.querySelector('button[data-tab="'+tab+'"]');if(b)nav.appendChild(b)});if(gi<groups.length-1){const sep=document.createElement('div');sep.className='romvos-menu-separator';sep.setAttribute('aria-hidden','true');nav.appendChild(sep)}})}
+function arrangeMenu(){const nav=document.querySelector('aside nav');if(!nav)return;nav.querySelectorAll('.romvos-menu-separator').forEach(x=>x.remove());const groups=[['board'],['reminders'],['orders','parts','incoming'],['clients'],['emps','vehs']];groups.forEach((g,gi)=>{g.forEach(tab=>{const b=nav.querySelector('button[data-tab="'+tab+'"]');if(b)nav.appendChild(b)});if(gi<groups.length-1){const sep=document.createElement('div');sep.className='romvos-menu-separator';sep.setAttribute('aria-hidden','true');nav.appendChild(sep)}})}
 function tooltipText(b){const t=(b.textContent||'').trim(),oc=b.getAttribute('onclick')||'';if(t==='✏️')return 'Επεξεργασία';if(t==='🗑️')return 'Διαγραφή';if(t==='👁️')return 'Προβολή';if(t==='📧')return 'Email';if(t==='✕'||t==='×')return oc.includes('remove')?'Διαγραφή γραμμής':'Κλείσιμο';if(t==='🎙️'||t==='🎤')return 'Υπαγόρευση';if(t==='↩')return 'Επαναφορά';if(t==='✓'||t==='✅')return 'Ολοκλήρωση';return ''}
 function addTooltips(root=document){root.querySelectorAll?.('button').forEach(b=>{if(b.title)return;const x=tooltipText(b);if(x){b.title=x;b.setAttribute('aria-label',x)}})}
-function updateReminderBadge(){const n=read(KEYS.reminder).filter(r=>r&&!r.done&&!/^TEST(?:-|$)/i.test(String(r.id||''))).length;const e=$('reminderNavCount');if(e){e.textContent=n;e.style.display=n?'inline-flex':'none'}}
+function updateReminderBadge(){
+ const items=read(KEYS.reminder).filter(r=>r&&!r.done&&!/^TEST(?:-|$)/i.test(String(r.id||''))).map(r=>{
+   const snooze=new Date(r.snoozeUntil);
+   const deferred=snooze>new Date();
+   const moment=deferred?snooze:dt(r.date,r.time);
+   return mk('reminder',r,moment,r.text||'Υπενθύμιση','','reminder',deferred?r.snoozeUntil:r.date,r.time);
+ }).sort((a,b)=>(a.moment??Infinity)-(b.moment??Infinity));
+ const badge=$('reminderNavCount');
+ if(badge){badge.textContent=items.length;badge.style.display=items.length?'inline-flex':'none'}
+ updateTicker(items);
+}
 function init(){
  try{localStorage.removeItem('romvos_simple_reminder_dismiss_until_v6536')}catch(e){}
  const _rr=window.renderSimpleReminders;if(typeof _rr==='function')window.renderSimpleReminders=function(){const r=_rr.apply(this,arguments);updateReminderBadge();return r};
@@ -166,7 +173,7 @@ function init(){
  addReminderFields();wrapModuleSaves();ensureActions();arrangeMenu();
  addTestButton('orders',()=>test('orders'));addTestButton('incoming',()=>test('incoming'));
  addTooltips();new MutationObserver(m=>m.forEach(x=>x.addedNodes.forEach(n=>{if(n.nodeType===1)addTooltips(n)}))).observe(document.body,{childList:true,subtree:true});
- updateReminderBadge();tick(true,'reminder');setTimeout(updateReminderBadge,300);setTimeout(()=>tick(),900);setInterval(()=>{updateReminderBadge();tick()},3000);window.addEventListener('focus',()=>setTimeout(tick,100));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(tick,100)});
+ updateReminderBadge();setTimeout(updateReminderBadge,300);setTimeout(()=>tick(),900);setInterval(()=>tick(),3000);window.addEventListener('focus',()=>setTimeout(tick,100));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(tick,100)});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
