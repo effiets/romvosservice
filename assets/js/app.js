@@ -424,6 +424,21 @@ function openAlertsSection(){
 function boardKey(date,slot){return date+'#'+slot}function boardEntry(key){if(!B[key])B[key]={jobs:[],drafts:[],emps:[],vehs:[]};if(!B[key].drafts)B[key].drafts=[];return B[key]}
 function plannedWorkStatus(work){return work?.status==='Ολοκληρώθηκε'?'Ολοκληρώθηκε':'Ενεργή'}
 function plannedWorkCompleted(work){return plannedWorkStatus(work)==='Ολοκληρώθηκε'}
+function activeCrewDrafts(entry){
+ return (entry.drafts||[]).map(id=>D.find(work=>work.id===id)).filter(work=>work&&!plannedWorkCompleted(work));
+}
+function recordCrewCompletion(work,now){
+ if(!plannedWorkCompleted(work)){
+   work.completedAt=null;
+   delete work.completedPlacement;
+   return;
+ }
+ work.completedAt=work.completedAt||now;
+ if(work.completedPlacement)return;
+ const placement=plannedWorkBoardPlacement(work);
+ const people=(B[placement.key]?.emps||[]).map(id=>E.find(emp=>emp.id===id)?.name).filter(Boolean);
+ work.completedPlacement={...placement,people};
+}
 function ensureWorkRecordId(work){if(work&&!work.workRecordId)work.workRecordId=uid('WRK');return work?.workRecordId||''}
 function plannedWorkCharge(work){
  const value=work?.charge;
@@ -832,6 +847,7 @@ function saveCandidateEditor(){
     c.completedAt=status==='Ολοκληρώθηκε'?(wasCompleted&&c.completedAt?c.completedAt:now):null;
     if(candidateEditorTargetKind==='draft'){c.candidateDate=date.value||nextWorkday(today());c.candidatePriority=priority.value||'Κανονική'}
     else{c.date=date.value||nextWorkday(today());c.priority=priority.value||'Κανονική'}
+    if(candidateEditorTargetKind==='draft')recordCrewCompletion(c,now);
     syncPlannedWorkCharge(c,previousClientId);
   }else{
     const c={id:uid('CAN'),workRecordId:uid('WRK'),title:value,richTitle:rich,clientId:contact.id,client:contact.name,type:workType,charge,status,completedAt:status==='Ολοκληρώθηκε'?now:null,date:date.value||nextWorkday(today()),priority:priority.value||'Κανονική',createdAt:now,updatedAt:now};
@@ -854,6 +870,7 @@ function openDraftEditor(id='',targetKey=''){
   if(!modal||!text||!hidden)return;
   const d=id?D.find(x=>x.id===id):null;
   draftEditorTargetKey=id?'':targetKey;
+  $('draftEditorStatus').value=plannedWorkStatus(d);
   hidden.value=d?d.id:'';
   setRichEditor(text,d||{title:''});
   if(title)title.textContent=d?'Επεξεργασία πρόχειρης εργασίας':'Γράψε την πρόχειρη εργασία';
@@ -872,18 +889,22 @@ function saveDraftEditor(){
   const value=richToPlain(rich);
   if(!value){alert('Γράψε την πρόχειρη εργασία πριν την αποθήκευση.');text.focus();return;}
   const id=hidden.value;
+  let draft;
   if(id){
-    const d=D.find(x=>x.id===id);
-    if(!d)return closeDraftEditor();
-    d.title=value;d.richTitle=rich;
+    draft=D.find(x=>x.id===id);
+    if(!draft)return closeDraftEditor();
+    draft.title=value;draft.richTitle=rich;
   }else{
-    const draft={id:uid('DRF'),title:value,richTitle:rich,createdAt:new Date().toISOString()};
+    draft={id:uid('DRF'),title:value,richTitle:rich,createdAt:new Date().toISOString()};
     D.push(draft);
     if(draftEditorTargetKey){
       const target=boardEntry(draftEditorTargetKey);
       if(!target.drafts.includes(draft.id))target.drafts.push(draft.id);
     }
   }
+  draft.status=$('draftEditorStatus').value;
+  draft.updatedAt=new Date().toISOString();
+  recordCrewCompletion(draft,draft.updatedAt);
   save();renderBoard();closeDraftEditor();
 }
 async function deleteDraftJob(id){
@@ -974,6 +995,7 @@ function confirmDraftCopyDays(){
       charge:plannedWorkCharge(source),
       status:'Ενεργή',
       completedAt:null,
+      completedPlacement:null,
       candidateDate:date,
       createdAt:now,
       updatedAt:now,
@@ -1042,7 +1064,7 @@ function renderAvailability(dates){
    if(parts[0]!==boardSelectedDate||parseInt(parts[1],10)>BOARD_CREW_COUNT)return;
    (x.emps||[]).forEach(id=>assignedEmp.add(id));
    (x.vehs||[]).forEach(id=>assignedVeh.add(id));
-   jobCount+=(x.drafts||[]).length+(x.jobs||[]).length;
+   jobCount+=activeCrewDrafts(x).length+(x.jobs||[]).length;
  });
  let leaveE=E.filter(e=>e.active!==false&&empOnLeave(e,boardSelectedDate));
  let freeE=E.filter(e=>e.active!==false&&!empOnLeave(e,boardSelectedDate)&&!assignedEmp.has(e.id));
@@ -1064,13 +1086,13 @@ function showDeadlineJobs(mode){let diff=j=>Math.round((new Date(j.deadline+'T12
 
 function completedPlannedWorkRecords(){
  return [
-   ...(Array.isArray(D)?D:[]).filter(plannedWorkCompleted).map(work=>({kind:'draft',work,placement:plannedWorkBoardPlacement(work)})),
+   ...(Array.isArray(D)?D:[]).filter(plannedWorkCompleted).map(work=>({kind:'draft',work,placement:work.completedPlacement||plannedWorkBoardPlacement(work)})),
    ...(Array.isArray(CAND)?CAND:[]).filter(plannedWorkCompleted).map(work=>({kind:'candidate',work,placement:plannedWorkBoardPlacement(work)}))
  ].sort((a,b)=>String(b.work.completedAt||b.work.updatedAt||'').localeCompare(String(a.work.completedAt||a.work.updatedAt||'')));
 }
 function completedWorkCrewLabel(record){
  if(!record?.placement?.key)return 'Χωρίς συνεργείο';
- const entry=B[record.placement.key]||{},people=(entry.emps||[]).map(id=>E.find(emp=>emp.id===id)?.name).filter(Boolean);
+ const entry=B[record.placement.key]||{},people=record.placement.people||(entry.emps||[]).map(id=>E.find(emp=>emp.id===id)?.name).filter(Boolean);
  return `Συνεργείο ${record.placement.slot}${people.length?' • '+people.join(', '):''}`;
 }
 function completedWorkDateLabel(value){
@@ -1086,6 +1108,9 @@ function completedWorkTimeLabel(value){
 function renderCompletedWorkCount(){
  const count=completedPlannedWorkRecords().length,el=$('completedWorkCount');
  if(el)el.textContent=String(count);
+ const badge=$('workHistoryCount');
+ if(badge)badge.textContent=String(count);
+ if($('completedWorkModal')?.classList.contains('open'))renderCompletedWorkList();
 }
 let completedWorkListRecords=[];
 function renderCompletedWorkList(){
@@ -1128,7 +1153,7 @@ function openDailyBoardView(){
  let total=0,html='';
  for(let slot=1;slot<=BOARD_CREW_COUNT;slot++){
    const entry=B[boardKey(date,slot)]||{};
-   const drafts=(entry.drafts||[]).map(id=>D.find(x=>x.id===id)).filter(Boolean);
+   const drafts=activeCrewDrafts(entry);
    const jobs=(entry.jobs||[]).map(id=>J.find(x=>x.id===id)).filter(Boolean);
    if(!drafts.length&&!jobs.length)continue;
    const empNames=(entry.emps||[]).map(id=>E.find(x=>x.id===id)).filter(Boolean).map(x=>x.name);
@@ -1163,7 +1188,7 @@ function openCrewBoardView(){
  if(!modal||!body)return;
  const date=boardSelectedDate||boardStart||today(),entry=B[boardKey(date,slot)]||{};
  const dt=new Date(date+'T12:00:00');
- const drafts=(entry.drafts||[]).map(id=>D.find(x=>x.id===id)).filter(Boolean);
+ const drafts=activeCrewDrafts(entry);
  const jobs=(entry.jobs||[]).map(id=>J.find(x=>x.id===id)).filter(Boolean);
  const empNames=(entry.emps||[]).map(id=>E.find(x=>x.id===id)).filter(Boolean).map(x=>x.name);
  const vehicles=(entry.vehs||[]).map(id=>V.find(x=>x.id===id)).filter(Boolean).map(x=>[x.model,x.plate].filter(Boolean).join(' • '));
@@ -1190,8 +1215,9 @@ function renderBoard(){
  let html='';
  for(let slot=1;slot<=BOARD_CREW_COUNT;slot++)for(let i=0;i<5;i++){
    let key=boardKey(dates[i],slot),x=boardEntry(key);
-   let hasWork=((x.drafts||[]).length>0)||((x.jobs||[]).length>0);
-   let empChips=x.emps.map(id=>{let e=E.find(z=>z.id===id);return e?`<span class="crew-chip emp" draggable="true" ondragstart="dragStart(event,'emp','${id}','${key}')" title="Σύρε για μετακίνηση">👷 ${esc(e.name)}</span>`:''}).join('');let vehChips=x.vehs.map(id=>{let v=V.find(z=>z.id===id);if(!v)return '';let vehicleText=[v.model,v.plate].filter(Boolean).join(' • ')||'Χωρίς στοιχεία οχήματος',out=!!v.outOfService,problem=String(v.problem||'Χωρίς περιγραφή προβλήματος').trim();return `<span class="crew-chip veh crew-vehicle-line ${out?'vehicle-out-chip':''}" draggable="true" ondragstart="dragStart(event,'veh','${id}','${key}')" title="${out?'ΑΚΙΝΗΤΟ — '+esc(problem)+' • Σύρε πίσω στα VAN για αφαίρεση':'Σύρε για μετακίνηση'}">🚐 ${esc(vehicleText)}${out?`<span class="vehicle-problem-mini">🔴 ΑΚΙΝΗΤΟ — ${esc(problem)}</span>`:''}</span>`}).join('');html+=`<div class="board-cell ${hasWork?'has-work':''}" data-board-key="${key}" onmouseup="saveBoardCellHeight(this,'${key}')" onclick="if(event.target===this||event.target.classList.contains('crew-title')||event.target.classList.contains('job-stack'))addDraftJob('${key}')" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropBoard(event,'${key}')"><div class="crew-head"><span class="crew-title">Συνεργείο ${slot}</span><button type="button" class="crew-viber-btn" onclick="event.stopPropagation();exportCrewImage('${dates[i]}',${slot})" title="Αντιγραφή εικόνας αυτού του συνεργείου για επικόλληση στο Viber">📋 Viber</button><div class="crew-employees">${empChips||'<span class="crew-chip empty">+ τεχνικός</span>'}</div><div class="crew-vehicles">${vehChips||'<span class="crew-chip empty">+ VAN</span>'}</div></div><div class="job-stack">${(x.drafts||[]).map(id=>card('draft',id,key)).join('')}${(x.jobs||[]).map(id=>card('job',id,key)).join('')}</div></div>`
+   const activeDrafts=activeCrewDrafts(x);
+   let hasWork=(activeDrafts.length>0)||((x.jobs||[]).length>0);
+   let empChips=x.emps.map(id=>{let e=E.find(z=>z.id===id);return e?`<span class="crew-chip emp" draggable="true" ondragstart="dragStart(event,'emp','${id}','${key}')" title="Σύρε για μετακίνηση">👷 ${esc(e.name)}</span>`:''}).join('');let vehChips=x.vehs.map(id=>{let v=V.find(z=>z.id===id);if(!v)return '';let vehicleText=[v.model,v.plate].filter(Boolean).join(' • ')||'Χωρίς στοιχεία οχήματος',out=!!v.outOfService,problem=String(v.problem||'Χωρίς περιγραφή προβλήματος').trim();return `<span class="crew-chip veh crew-vehicle-line ${out?'vehicle-out-chip':''}" draggable="true" ondragstart="dragStart(event,'veh','${id}','${key}')" title="${out?'ΑΚΙΝΗΤΟ — '+esc(problem)+' • Σύρε πίσω στα VAN για αφαίρεση':'Σύρε για μετακίνηση'}">🚐 ${esc(vehicleText)}${out?`<span class="vehicle-problem-mini">🔴 ΑΚΙΝΗΤΟ — ${esc(problem)}</span>`:''}</span>`}).join('');html+=`<div class="board-cell ${hasWork?'has-work':''}" data-board-key="${key}" onmouseup="saveBoardCellHeight(this,'${key}')" onclick="if(event.target===this||event.target.classList.contains('crew-title')||event.target.classList.contains('job-stack'))addDraftJob('${key}')" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropBoard(event,'${key}')"><div class="crew-head"><span class="crew-title">Συνεργείο ${slot}</span><button type="button" class="crew-viber-btn" onclick="event.stopPropagation();exportCrewImage('${dates[i]}',${slot})" title="Αντιγραφή εικόνας αυτού του συνεργείου για επικόλληση στο Viber">📋 Viber</button><div class="crew-employees">${empChips||'<span class="crew-chip empty">+ τεχνικός</span>'}</div><div class="crew-vehicles">${vehChips||'<span class="crew-chip empty">+ VAN</span>'}</div></div><div class="job-stack">${activeDrafts.map(d=>card('draft',d.id,key)).join('')}${(x.jobs||[]).map(id=>card('job',id,key)).join('')}</div></div>`
  }
  $('boardGrid').innerHTML=html;
  document.querySelectorAll('.board-cell[data-board-key]').forEach(el=>applySavedCellHeight(el,el.dataset.boardKey));

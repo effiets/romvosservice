@@ -455,7 +455,7 @@ function printMovementDay(){
  let count=0;
  for(let slot=1;slot<=BOARD_CREW_COUNT;slot++){
    const key=boardKey(date,slot),entry=B[key]||{};
-   const hasWork=((entry.drafts||[]).length>0)||((entry.jobs||[]).length>0);
+   const hasWork=(activeCrewDrafts(entry).length>0)||((entry.jobs||[]).length>0);
    if(!hasWork)continue;
    const source=document.querySelector(`.board-cell[data-board-key="${key}"]`);
    if(!source)continue;
@@ -476,7 +476,7 @@ function printMovementCrew(slot){
  slot=Math.min(BOARD_CREW_COUNT,Math.max(1,parseInt(slot,10)||1));
  const date=boardSelectedDate||boardStart;
  const key=boardKey(date,slot),entry=B[key]||{};
- const hasWork=((entry.drafts||[]).length>0)||((entry.jobs||[]).length>0);
+ const hasWork=(activeCrewDrafts(entry).length>0)||((entry.jobs||[]).length>0);
  if(!hasWork)return alert('Το Συνεργείο '+slot+' δεν έχει εργασίες στην επιλεγμένη ημέρα.');
  const source=document.querySelector(`.board-cell[data-board-key="${key}"]`);
  if(!source)return alert('Δεν βρέθηκε το Συνεργείο '+slot+' στον πίνακα.');
@@ -511,7 +511,7 @@ function printMovementDayPerCrew(){
  let count=0;
  for(let slot=1;slot<=BOARD_CREW_COUNT;slot++){
    const key=boardKey(date,slot),entry=B[key]||{};
-   const hasWork=((entry.drafts||[]).length>0)||((entry.jobs||[]).length>0);
+   const hasWork=(activeCrewDrafts(entry).length>0)||((entry.jobs||[]).length>0);
    if(!hasWork)continue;
    const source=document.querySelector(`.board-cell[data-board-key="${key}"]`);
    if(!source)continue;
@@ -632,7 +632,7 @@ function crewImageData(date,slot){
   const key=boardKey(date,slot),entry=B[key]||{};
   const emps=(entry.emps||[]).map(id=>E.find(e=>e.id===id)).filter(Boolean).map(e=>e.name);
   const vehs=(entry.vehs||[]).map(id=>V.find(v=>v.id===id)).filter(Boolean).map(v=>[v.model,v.plate].filter(Boolean).join(' • ')||'Χωρίς στοιχεία οχήματος');
-  const drafts=(entry.drafts||[]).map(id=>D.find(d=>d.id===id)).filter(Boolean).map(d=>({title:d.title||'Πρόχειρη εργασία',richTitle:d.richTitle||''}));
+  const drafts=activeCrewDrafts(entry).map(d=>({title:d.title||'Πρόχειρη εργασία',richTitle:d.richTitle||''}));
   const jobs=(entry.jobs||[]).map(id=>J.find(j=>j.id===id)).filter(Boolean).map(j=>({title:j.client||j.code||j.type||'Εργασία',richTitle:''}));
   return {key,emps,vehs,tasks:[...drafts,...jobs]};
 }

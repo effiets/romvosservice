@@ -15,6 +15,7 @@ test('saving from a crew cell attaches the new draft to that exact board cell', 
     ['draftEditorModal', { classList: { add() {}, remove() {} } }],
     ['draftEditorText', { innerHTML: '', focus() {} }],
     ['draftEditorId', { value: '' }],
+    ['draftEditorStatus', { value: '' }],
     ['draftEditorTitle', { textContent: '' }],
   ]);
   const drafts = [];
@@ -22,7 +23,7 @@ test('saving from a crew cell attaches the new draft to that exact board cell', 
   let saves = 0;
   const context = vm.createContext({
     D: drafts,
-    B: board,
+    B: board, CAND: [], E: [{ id: 'E1', name: 'Νίκος' }],
     $: id => elements.get(id),
     setRichEditor: (element, value) => { element.innerHTML = value?.title || ''; },
     setTimeout() {},
@@ -35,7 +36,9 @@ test('saving from a crew cell attaches the new draft to that exact board cell', 
     save: () => { saves++; },
     renderBoard() {},
   });
-  vm.runInContext(source.slice(start, end), context);
+  vm.runInContext(source.slice(source.indexOf('function plannedWorkStatus'), source.indexOf('function dragStart',source.indexOf('function plannedWorkStatus')))
+    + source.slice(source.indexOf('function completedPlannedWorkRecords'), source.indexOf('function completedWorkDateLabel'))
+    + source.slice(start, end), context);
 
   context.addDraftJob('2026-11-06#3');
   elements.get('draftEditorText').innerHTML = 'Έλεγχος ψυκτικού';
@@ -47,6 +50,23 @@ test('saving from a crew cell attaches the new draft to that exact board cell', 
   assert.equal(saves, 1);
   assert.match(source, /addDraftJob\('\$\{key\}'\)/);
   assert.match(source, /const orphanDrafts=D\.filter/);
+  const crew = board['2026-11-06#3'];
+  crew.emps.push('E1');
+  context.editDraftJob('DRF-NEW');
+  elements.get('draftEditorStatus').value = 'Ολοκληρώθηκε';
+  context.saveDraftEditor();
+  assert.equal(context.activeCrewDrafts(crew).length, 0);
+  crew.emps.length = 0;
+  const records = context.completedPlannedWorkRecords();
+  assert.equal(records.length, 1);
+  assert.equal(records[0].placement.date, '2026-11-06');
+  assert.equal(context.completedWorkCrewLabel(records[0]), 'Συνεργείο 3 • Νίκος');
+  assert.ok(records[0].work.completedAt);
+  context.editDraftJob('DRF-NEW');
+  elements.get('draftEditorStatus').value = 'Ενεργή';
+  context.saveDraftEditor();
+  assert.equal(context.activeCrewDrafts(crew).length, 1);
+  assert.equal(context.completedPlannedWorkRecords().length, 0);
 });
 
 test('job description and notes render visibly and escape user text', () => {
