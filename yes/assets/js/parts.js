@@ -36,16 +36,79 @@
     if (select.selectedIndex < 0) select.selectedIndex = 0;
   }
 
-  function contacts(selected) {
-    const select = byId('partClient');
-    const query = normalize(byId('partSearch').value);
-    const matches = C.filter(c => c.id && c.name && candidateContactSearchText(c).includes(query))
-      .sort((a, b) => compare.compare(clientLabel(a), clientLabel(b)));
-    select.replaceChildren(new Option(matches.length ? 'Επιλογή επαφής' : 'Δεν βρέθηκε επαφή', ''));
-    for (const c of matches) select.add(new Option(clientLabel(c), c.id));
-    if (selected) select.value = selected;
-    else if (query && matches.length === 1) select.selectedIndex = 1;
+  const search = byId('partSearch'), customerId = byId('partClient'), results = byId('partCustomers');
+  let active = -1;
+
+  function closeCustomers() {
+    results.hidden = true;
+    search.setAttribute('aria-expanded', 'false');
+    search.removeAttribute('aria-activedescendant');
+    active = -1;
   }
+
+  function showCustomers() {
+    const query = customerId.value ? '' : normalize(search.value);
+    const matches = candidateContacts().filter(c => inferContactRoles(c).includes('Πελάτης')
+      && candidateContactSearchText(c).includes(query));
+    results.replaceChildren();
+    active = -1;
+    search.removeAttribute('aria-activedescendant');
+    for (const [index, client] of matches.entries()) {
+      const option = document.createElement('div');
+      option.id = 'partCustomer' + index;
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', 'false');
+      option.textContent = [clientLabel(client), client.address, client.phone].filter(Boolean).join(' · ');
+      option.onclick = () => {
+        customerId.value = client.id;
+        search.value = clientLabel(client);
+        search.setCustomValidity('');
+        closeCustomers();
+      };
+      results.appendChild(option);
+    }
+    if (!matches.length) {
+      const empty = document.createElement('div');
+      empty.textContent = 'Δεν βρέθηκε πελάτης.';
+      results.appendChild(empty);
+    }
+    results.scrollTop = 0;
+    results.hidden = false;
+    search.setAttribute('aria-expanded', 'true');
+  }
+
+  search.onfocus = () => { if (customerId.value) search.select(); showCustomers(); };
+  search.onclick = () => { if (results.hidden) showCustomers(); };
+  search.oninput = () => {
+    customerId.value = '';
+    search.setCustomValidity(search.value ? 'Επίλεξε πελάτη από τη λίστα.' : '');
+    showCustomers();
+  };
+  results.onmousedown = e => e.preventDefault();
+  search.onblur = closeCustomers;
+  search.onkeydown = event => {
+    if (event.key === 'Escape' && !results.hidden) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeCustomers();
+      return;
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) return;
+    if (event.key === 'Enter' && results.hidden) return;
+    event.preventDefault();
+    if (results.hidden) showCustomers();
+    const options = results.querySelectorAll('[role=option]');
+    if (!options.length) return;
+    if (event.key === 'Enter') {
+      if (active >= 0 || options.length === 1) options[Math.max(0, active)].click();
+      return;
+    }
+    options[active]?.setAttribute('aria-selected', 'false');
+    active = event.key === 'ArrowDown' ? (active + 1) % options.length : (active <= 0 ? options.length : active) - 1;
+    options[active].setAttribute('aria-selected', 'true');
+    search.setAttribute('aria-activedescendant', options[active].id);
+    options[active].scrollIntoView({ block: 'nearest' });
+  };
 
   // Single-part orders from the previous form keep their original values until edited.
   function linesOf(order) {
@@ -97,11 +160,15 @@
     byId('partNotes').value = item.notes || '';
     lines.replaceChildren();
     linesOf(item).forEach(addLine);
-    byId('partSearch').value = '';
-    contacts(item.clientId);
+    const client = C.find(c => c.id === item.clientId);
+    customerId.value = client?.id || '';
+    search.value = client ? clientLabel(client) : item.clientName || '';
+    search.setCustomValidity('');
+    closeCustomers();
     statusOptions(byId('partStatus'), item.id ? item.status || '' : statuses[0]);
     byId('partError').textContent = '';
     dialog.showModal();
+    if (item.id) { closeCustomers(); byId('partStatus').focus(); }
   }
 
   function price(input) {
@@ -205,7 +272,6 @@
   byId('partCancel').onclick = () => window.clearPart();
   dialog.oncancel = event => { event.preventDefault(); window.clearPart(); };
   byId('partForm').onsubmit = save;
-  byId('partSearch').oninput = () => contacts();
   byId('partsQuery').oninput = renderParts;
   byId('partsFilter').onchange = byId('partsSort').onchange = renderParts;
   byId('partsDirection').onclick = event => {

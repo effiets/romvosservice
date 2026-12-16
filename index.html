@@ -2125,6 +2125,12 @@ body.board-mode:not(.board-planning-fullscreen) #board #poolVehs{
 
 <link rel="stylesheet" href="assets/css/auth.css">
 <style>
+aside nav button[data-tab="orders"][hidden]{display:none!important}
+.partCustomer{position:relative}
+#partCustomers{position:absolute;inset:100% 0 auto;z-index:5;max-height:min(230px,35dvh);overflow:auto;background:white;border:1px solid #94a3b8;border-radius:8px;box-shadow:0 6px 18px #172b4626}
+#partCustomers>div{padding:9px 12px;border-bottom:1px solid #e2e8f0;font-size:14px}
+#partCustomers [role=option]{cursor:pointer}
+#partCustomers [role=option]:hover,#partCustomers [aria-selected=true]{background:#e0f2fe;color:#075985}
 #partDialog{width:min(800px,95vw);max-height:90dvh;padding:22px;border:0;border-radius:14px;color:#172b46}
 #partDialog::backdrop{background:#0f172a88}
 .partFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -2161,7 +2167,7 @@ body.board-mode:not(.board-planning-fullscreen) #board #poolVehs{
 <img class="romvos-brand-logo" src="assets/images/brand-1.png" alt="ROMVOS SERVICE">
 <span class="brand-title">ROMVOS</span>
 <span class="brand-subtitle">SERVICE</span>
-</div><nav><button class="active" data-tab="board">🧲 Πίνακας</button><button data-tab="reminders">📝 Υπενθυμίσεις <span id="reminderNavCount" class="nav-count" style="display:none">0</span></button><button data-tab="orders">🛒 Παραγγελίες <span id="ordersNavCount" class="nav-count" style="display:none">0</span></button><button data-tab="emps">👷 Τεχνικοί</button><button data-tab="vehs">🚐 Οχήματα</button><button data-tab="clients">📒 Επαφές</button><button data-tab="parts">⚙️ Ανταλλακτικά</button><button data-tab="incoming">📦 Εισερχόμενος Εξοπλισμός <span id="incomingNavCount" class="nav-count" style="display:none">0</span></button></nav>
+</div><nav><button class="active" data-tab="board">🧲 Πίνακας</button><button data-tab="reminders">📝 Υπενθυμίσεις <span id="reminderNavCount" class="nav-count" style="display:none">0</span></button><button data-tab="orders" hidden>🛒 Παραγγελίες <span id="ordersNavCount" class="nav-count" style="display:none">0</span></button><button data-tab="emps">👷 Τεχνικοί</button><button data-tab="vehs">🚐 Οχήματα</button><button data-tab="clients">📒 Επαφές</button><button data-tab="parts">⚙️ Ανταλλακτικά</button><button data-tab="incoming">📦 Εισερχόμενος Εξοπλισμός <span id="incomingNavCount" class="nav-count" style="display:none">0</span></button></nav>
 <button type="button" class="btn" style="width:100%;margin-top:8px;background:#dcfce7;color:#14532d;font-size:12px" onclick="openCompletedWorkList()">✓ Ιστορικό εργασιών <span id="workHistoryCount">0</span></button>
 <div style="margin:12px 5px;padding-top:10px;border-top:1px solid #334155">
 <button id="romvosBackupButton" class="btn" type="button" onclick="backupAllRomvosData()" style="width:100%;margin-bottom:6px;background:#166534;color:white;font-size:11px" hidden>💾 ΛΗΨΗ BACKUP ΚΟΙΝΗΣ ΒΑΣΗΣ</button>
@@ -2373,8 +2379,12 @@ body.board-mode:not(.board-planning-fullscreen) #board #poolVehs{
       <h2 id="partHeading">Νέα παραγγελία</h2>
       <input type="hidden" id="partId">
       <div class="partFields">
-        <label class="wide">Αναζήτηση επαφής<input id="partSearch" type="search" placeholder="Όνομα, κατάστημα, τηλέφωνο ή πόλη"></label>
-        <label class="wide">Πελάτης<select id="partClient" required></select></label>
+        <div class="wide partCustomer">
+          <label for="partSearch">Πελάτης</label>
+          <input id="partSearch" type="search" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="partCustomers" required placeholder="Αναζήτηση στις επαφές με όνομα, κατάστημα, τηλέφωνο ή πόλη">
+          <input type="hidden" id="partClient">
+          <div id="partCustomers" role="listbox" aria-label="Πελάτες" hidden></div>
+        </div>
         <label class="wide">Κατάσταση παραγγελίας<select id="partStatus"></select></label>
         <div class="wide" id="partLines"></div>
         <template id="partLineTemplate">
@@ -2962,7 +2972,7 @@ body.board-mode nav button{font-size:12px!important;padding:8px 9px!important;ma
     <button id="scheduleClose" class="btn light" type="button">Κλείσιμο</button>
   </div>
 </dialog>
-<script src="assets/js/parts.js?v=2"></script>
+<script src="assets/js/parts.js?v=3"></script>
 <script src="assets/js/schedule-bridge.js"></script>
 <script type="module" src="assets/js/auth-ui.mjs"></script>
 </body></html>
