@@ -2125,7 +2125,7 @@ body.board-mode:not(.board-planning-fullscreen) #board #poolVehs{
 
 <link rel="stylesheet" href="assets/css/auth.css">
 <style>
-#partDialog{width:min(640px,95vw);max-height:90dvh;padding:22px;border:0;border-radius:14px;color:#172b46}
+#partDialog{width:min(800px,95vw);max-height:90dvh;padding:22px;border:0;border-radius:14px;color:#172b46}
 #partDialog::backdrop{background:#0f172a88}
 .partFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .partFields .wide{grid-column:1/-1}
@@ -2138,6 +2138,17 @@ body.board-mode:not(.board-planning-fullscreen) #board #poolVehs{
 #parts td{overflow-wrap:anywhere;white-space:pre-wrap;max-width:260px}
 #partDialog .actions{display:flex;justify-content:flex-end;gap:10px}
 #partError{color:#b91c1c}
+#partLines{display:grid;gap:12px;min-width:0}
+#partLines fieldset{margin:0;min-width:0;border:1px solid #cbd5e1;border-radius:10px;padding:12px;background:#f8fafc}
+#partLines legend{font-weight:700;color:#1d4ed8;padding:0 6px}
+.partLineFields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#parts .partWarranty{display:flex;align-items:center;gap:7px;color:#166534}
+#parts .partWarranty input{width:17px;height:17px;accent-color:#15803d}
+.partLineActions{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+#partsRows .partStart td{border-top:2px solid #cbd5e1}
+#partsRows .warrantyBadge{display:block;color:#166534;font-size:12px;font-weight:600}
+#partsRows td[rowspan]{vertical-align:middle;background:#f8fafc}
+@media(max-width:600px){.partLineFields{grid-template-columns:repeat(2,minmax(0,1fr))}#partDialog{padding:12px}}
 </style></head>
 <body><div id="romvosSplash">
   <div class="splash-card">
@@ -2362,15 +2373,29 @@ body.board-mode:not(.board-planning-fullscreen) #board #poolVehs{
       <h2 id="partHeading">Νέα παραγγελία</h2>
       <input type="hidden" id="partId">
       <div class="partFields">
-        <label>Κωδικός<input id="partCode" required></label>
-        <label>Όνομα<input id="partName" required></label>
-        <label>Μοντέλο<input id="partModel"></label>
-        <label>Κατάσταση<select id="partStatus"></select></label>
-        <label>Τιμή αγοράς (€)<input id="partBuy" inputmode="decimal" placeholder="0,00"></label>
-        <label>Τιμή πώλησης (€)<input id="partSell" inputmode="decimal" placeholder="0,00"></label>
         <label class="wide">Αναζήτηση επαφής<input id="partSearch" type="search" placeholder="Όνομα, κατάστημα, τηλέφωνο ή πόλη"></label>
         <label class="wide">Πελάτης<select id="partClient" required></select></label>
-        <label class="wide">Παρατηρήσεις<textarea id="partNotes" rows="3"></textarea></label>
+        <label class="wide">Κατάσταση παραγγελίας<select id="partStatus"></select></label>
+        <div class="wide" id="partLines"></div>
+        <template id="partLineTemplate">
+          <fieldset>
+            <legend></legend>
+            <div class="partLineFields">
+              <label>Κωδικός<input name="code" required></label>
+              <label>Όνομα<input name="name" required></label>
+              <label>Μοντέλο<input name="model"></label>
+              <label>Ποσότητα<input name="quantity" type="number" min="1" step="1" required value="1"></label>
+              <label>Αγορά ανά τεμ. (€)<input name="buy" inputmode="decimal" placeholder="0,00"></label>
+              <label>Πώληση ανά τεμ. (€)<input name="sell" inputmode="decimal" placeholder="0,00"></label>
+            </div>
+            <div class="partLineActions">
+              <label class="partWarranty"><input type="checkbox" name="warranty"> Εντός εγγύησης</label>
+              <button type="button" class="btn light">Αφαίρεση</button>
+            </div>
+          </fieldset>
+        </template>
+        <button type="button" class="btn light wide" id="addPartLine">+ Προσθήκη ανταλλακτικού</button>
+        <label class="wide">Παρατηρήσεις παραγγελίας<textarea id="partNotes" rows="3"></textarea></label>
       </div>
       <p role="alert" id="partError"></p>
       <div class="actions"><button type="button" class="btn light" id="partCancel">Ακύρωση</button><button class="btn primary" type="submit">Αποθήκευση</button></div>
@@ -2383,7 +2408,7 @@ body.board-mode:not(.board-planning-fullscreen) #board #poolVehs{
       <label>Ταξινόμηση<select id="partsSort"></select></label>
       <button type="button" id="partsDirection" class="btn light">↓ Φθίνουσα</button>
     </div>
-    <div class="wrap"><table><thead><tr><th>Κωδικός</th><th>Όνομα</th><th>Μοντέλο</th><th>Πελάτης</th><th>Αγορά</th><th>Πώληση</th><th>Κατάσταση</th><th>Παρατηρήσεις</th><th></th></tr></thead><tbody id="partsRows"></tbody></table></div>
+    <div class="wrap"><table><thead><tr><th>Κωδικός</th><th>Όνομα</th><th>Μοντέλο</th><th>Τεμ.</th><th>Αγορά / τεμ.</th><th>Πώληση / τεμ.</th><th>Πελάτης</th><th>Κατάσταση</th><th>Παρατηρήσεις</th><th></th></tr></thead><tbody id="partsRows"></tbody></table></div>
   </div>
 </section>
 </main></div>
@@ -2937,7 +2962,7 @@ body.board-mode nav button{font-size:12px!important;padding:8px 9px!important;ma
     <button id="scheduleClose" class="btn light" type="button">Κλείσιμο</button>
   </div>
 </dialog>
-<script src="assets/js/parts.js"></script>
+<script src="assets/js/parts.js?v=2"></script>
 <script src="assets/js/schedule-bridge.js"></script>
 <script type="module" src="assets/js/auth-ui.mjs"></script>
 </body></html>

@@ -148,3 +148,19 @@ test('part orders keep their client and prices when shared orders refresh', () =
   app.input('partBuy');
   assert.equal(app.bridge.editorOpen(), true);
 });
+
+test('multi-part orders preserve quantities, warranty flags and unpriced items alongside legacy orders', () => {
+  const app = fixture();
+  const legacy = { id: 'PART-1', kind: 'part', clientId: 'CLI-1', code: 'OLD', sell: 0, buy: 1250 };
+  const order = {
+    id: 'PART-2', kind: 'part', clientId: 'CLI-1', status: 'Παραγγέλθηκε',
+    items: [
+      { code: 'ABC', name: 'Μοτέρ', quantity: 3, warranty: true, buy: 1045, sell: null },
+      { code: 'ZZZ', name: 'Φίλτρο', quantity: 1, warranty: false, buy: null, sell: 2199 },
+    ],
+  };
+  app.storage.setItem('romvos_supplier_orders', JSON.stringify([legacy, order]));
+  app.bridge.apply(app.bridge.capture());
+  assert.deepEqual(clone(app.bridge.capture().orders), [legacy, order]);
+  assert.equal(app.saves(), 1);
+});
