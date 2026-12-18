@@ -164,7 +164,7 @@
         <td>${managers619(c)}</td>
         <td><div class="contact-main-lines">${mainContact619(c)}</div></td>
         <td><span class="owner-strong">${esc619(ownerName)}</span></td>
-        <td><div class="actions"><button class="btn primary" type="button" onclick="viewClientAt(${i})">👁️ Προβολή</button><button class="btn light" type="button" onclick="editClientAt(${i})">✏️ Επεξεργασία</button></div></td>
+        <td><div class="actions"><button class="btn primary" type="button" onclick="viewClientAt(${i})">👁️ Προβολή</button><button class="btn light" type="button" onclick="openContactHistory(window.__clientsCache[${i}].id)">Ιστορικό</button><button class="btn light" type="button" onclick="editClientAt(${i})">✏️ Επεξεργασία</button></div></td>
       </tr>`;
     }).join(''):'<tr><td colspan="6">Δεν βρέθηκαν επαφές με αυτά τα φίλτρα.</td></tr>';
   };
@@ -187,6 +187,7 @@
       const name=q619('contactViewName'),sub=q619('contactViewSubtitle'),body=q619('contactViewBody'),overlay=q619('contactViewOverlay');
       if(!name||!sub||!body||!overlay)return;
 
+      q619('viewContactHistory').onclick=()=>openContactHistory(c.id);
       name.textContent=c.name||'Προβολή επαφής';
       sub.textContent=contactType(inferContactRoles(c))+' • '+chainLabel619(c)+(c.active===false?' • ΑΝΕΝΕΡΓΟ — εκτός λίστας συντήρησης':' • Ενεργό');
 

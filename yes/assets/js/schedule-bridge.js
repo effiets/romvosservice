@@ -73,7 +73,7 @@
       dirty.clear();
       render(); renderBoard();
       for (const name of ['fillModuleLists', 'romvosRefreshContactSuggestions', 'renderSimpleReminders',
-        'renderOrders', 'renderParts', 'renderIncoming', 'renderReturns', 'updateReminderDueBanner']) window[name]?.();
+        'renderOrders', 'renderParts', 'refreshContactHistory', 'renderIncoming', 'renderReturns', 'updateReminderDueBanner']) window[name]?.();
     } finally { applying = false; }
   }
   function editorOpen() {

@@ -2155,6 +2155,18 @@ aside nav button[data-tab="orders"][hidden]{display:none!important}
 #partsRows .warrantyBadge{display:block;color:#166534;font-size:12px;font-weight:600}
 #partsRows td[rowspan]{vertical-align:middle;background:#f8fafc}
 @media(max-width:600px){.partLineFields{grid-template-columns:repeat(2,minmax(0,1fr))}#partDialog{padding:12px}}
+</style><style>
+#contactHistory{width:min(780px,95vw);max-height:90dvh;border:0;border-radius:14px;padding:20px;color:#172b46}
+#contactHistory::backdrop{background:#0f172a88}
+#contactHistory header,#contactHistory .historyFilters{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#contactHistory h2{margin:0 0 4px;font-size:19px}
+#contactHistory .historyFilters{margin:16px 0}
+#contactHistory :is(input,select){width:auto;min-width:0;max-width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:7px;background:white}
+#contactHistory input{flex:1 1 200px}
+#historyRows{overflow:auto;max-height:58dvh;display:grid;gap:9px;font-size:14px}
+#historyRows article{padding:12px;border:1px solid #dbe3eb;border-radius:9px;overflow-wrap:anywhere}
+#historyRows article div{font-weight:600;color:#1d4ed8;font-size:12px;margin-bottom:6px}
+#historyRows p{white-space:pre-wrap;margin:5px 0 0;color:#475569}
 </style></head>
 <body><div id="romvosSplash">
   <div class="splash-card">
@@ -2636,11 +2648,21 @@ aside nav button[data-tab="orders"][hidden]{display:none!important}
 </div>
 
 
+<dialog id="contactHistory" aria-labelledby="historyName">
+  <header><div><h2>Ιστορικό επαφής</h2><strong id="historyName"></strong></div>
+    <button class="btn light" type="button" onclick="this.closest('dialog').close()">✕ Κλείσιμο</button></header>
+  <div class="historyFilters">
+    <select id="historyKind" aria-label="Είδος εγγραφής"><option value="">Όλο το ιστορικό</option><option value="work">Εργασίες</option><option value="visit">Επισκέψεις</option><option value="parts">Ανταλλακτικά</option></select>
+    <input id="historyQuery" type="search" aria-label="Αναζήτηση ιστορικού" placeholder="Περιγραφή, κωδικός, τεχνικός…">
+    <span id="historyCount" aria-live="polite"></span>
+  </div>
+  <div id="historyRows"></div>
+</dialog>
 <div id="contactViewOverlay" class="contact-view-overlay" onclick="if(event.target===this)closeContactView()">
   <div class="contact-view-box">
     <div class="contact-view-head">
       <div><h2 id="contactViewName">Προβολή επαφής</h2><div id="contactViewSubtitle" class="small"></div></div>
-      <button class="contact-view-close" type="button" onclick="closeContactView()">×</button>
+      <button class="btn light" type="button" id="viewContactHistory">Ιστορικό</button><button class="contact-view-close" type="button" onclick="closeContactView()">×</button>
     </div>
     <div id="contactViewBody"></div>
     <div class="actions" style="justify-content:flex-end;margin-top:14px"><button class="btn light" type="button" onclick="closeContactView()">Κλείσιμο</button></div>
@@ -2699,7 +2721,7 @@ aside nav button[data-tab="orders"][hidden]{display:none!important}
 
 <script src="assets/js/legacy-10.js"></script>
 
-<script src="assets/js/legacy-11.js?v=4"></script>
+<script src="assets/js/legacy-11.js?v=5"></script>
 
 
 <script src="assets/js/legacy-12.js"></script>
@@ -2979,6 +3001,7 @@ body.board-mode nav button{font-size:12px!important;padding:8px 9px!important;ma
     <button id="scheduleClose" class="btn light" type="button">Κλείσιμο</button>
   </div>
 </dialog>
+<script src="assets/js/contact-history.js"></script>
 <script src="assets/js/parts.js?v=4"></script>
 <script src="assets/js/schedule-bridge.js"></script>
 <script type="module" src="assets/js/auth-ui.mjs"></script>
