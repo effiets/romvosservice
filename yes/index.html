@@ -2127,10 +2127,10 @@ body.board-mode:not(.board-planning-fullscreen) #board #poolVehs{
 <style>
 aside nav button[data-tab="orders"][hidden]{display:none!important}
 .partCustomer{position:relative}
-#partCustomers{position:absolute;inset:100% 0 auto;z-index:5;max-height:min(230px,35dvh);overflow:auto;background:white;border:1px solid #94a3b8;border-radius:8px;box-shadow:0 6px 18px #172b4626}
-#partCustomers>div{padding:9px 12px;border-bottom:1px solid #e2e8f0;font-size:14px}
-#partCustomers [role=option]{cursor:pointer}
-#partCustomers [role=option]:hover,#partCustomers [aria-selected=true]{background:#e0f2fe;color:#075985}
+.partContactResults{position:absolute;inset:100% 0 auto;z-index:5;max-height:min(230px,35dvh);overflow:auto;background:white;border:1px solid #94a3b8;border-radius:8px;box-shadow:0 6px 18px #172b4626}
+.partContactResults>div{padding:9px 12px;border-bottom:1px solid #e2e8f0;font-size:14px}
+.partContactResults [role=option]{cursor:pointer}
+.partContactResults [role=option]:hover,.partContactResults [aria-selected=true]{background:#e0f2fe;color:#075985}
 #partDialog{width:min(800px,95vw);max-height:90dvh;padding:22px;border:0;border-radius:14px;color:#172b46}
 #partDialog::backdrop{background:#0f172a88}
 .partFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -2197,7 +2197,8 @@ aside nav button[data-tab="orders"][hidden]{display:none!important}
 <section id="clients" class="section">
 <div class="top"><div><h1>Επαφές</h1><div class="small">Όλες οι επαφές — οι Lidl, Μασούτης και Electra εμφανίζονται πρώτοι. Περιλαμβάνεται και το ιστορικό χρεώσεων των εργασιών.</div></div>
 <div class="actions"><button class="btn light" onclick="mergeDuplicateClients(true)">🔗 Συγχώνευση διπλών</button><button class="btn primary" onclick="openNewClientEditor()">➕ Νέο κατάστημα / επαφή</button></div></div>
-<div id="clientEditorPanel" class="panel"><div class="client-editor-head"><h3 id="clientEditorTitle">Νέα επαφή</h3><button class="btn light" onclick="closeClientEditor()">✕ Κλείσιμο</button></div><div class="small contact-editor-hint">Διάλεξε <b>Κατηγορία / Αλυσίδα</b>. Για Lidl ανοίγουν WH, FM και FMA· για Μασούτη τα στοιχεία καταστήματος· για Electra οι υπεύθυνοι ξενοδοχείου.</div><input type="hidden" id="cliId"><div class="form"><div class="field"><label>Επωνυμία / Όνομα</label><input id="cliName"></div><div class="field"><label>Κατηγορία / Αλυσίδα</label><select id="cliCategory" onchange="toggleContactSections()"><option value="">Λοιπή επαφή</option><option value="LIDL">LIDL</option><option value="Μασούτης">Μασούτης</option><option value="Electra Hotels">Electra Hotels</option></select></div><div class="field"><label>Κύριο τηλέφωνο</label><input id="cliPhone"></div><div class="field"><label>Κύριο Email</label><input id="cliEmail" type="email"></div><input type="hidden" id="cliVat"><input type="hidden" id="cliTaxOffice">
+<div id="clientEditorPanel" class="panel"><div class="client-editor-head"><h3 id="clientEditorTitle">Νέα επαφή</h3><button class="btn light" onclick="closeClientEditor()">✕ Κλείσιμο</button></div><div class="small contact-editor-hint">Διάλεξε <b>Κατηγορία / Αλυσίδα</b>. Για Lidl ανοίγουν WH, FM και FMA· για Μασούτη τα στοιχεία καταστήματος· για Electra οι υπεύθυνοι ξενοδοχείου.</div><input type="hidden" id="cliId"><div class="form"><div class="field"><label>Επωνυμία / Όνομα</label><input id="cliName"></div>
+<div class="field"><label for="cliContactType">Είδος επαφής</label><select id="cliContactType"><option>Πελάτης</option><option>Προμηθευτής</option><option>Πελάτης/Προμηθευτής</option></select></div><div class="field"><label>Κατηγορία / Αλυσίδα</label><select id="cliCategory" onchange="toggleContactSections()"><option value="">Λοιπή επαφή</option><option value="LIDL">LIDL</option><option value="Μασούτης">Μασούτης</option><option value="Electra Hotels">Electra Hotels</option></select></div><div class="field"><label>Κύριο τηλέφωνο</label><input id="cliPhone"></div><div class="field"><label>Κύριο Email</label><input id="cliEmail" type="email"></div><input type="hidden" id="cliVat"><input type="hidden" id="cliTaxOffice">
 <div class="field"><label>Επιπλέον τηλέφωνα</label><textarea id="cliExtraPhones" style="min-height:62px" placeholder="Ένα τηλέφωνο ανά γραμμή"></textarea></div>
 <div class="field"><label>Επιπλέον Email</label><textarea id="cliExtraEmails" style="min-height:62px" placeholder="Ένα email ανά γραμμή"></textarea></div>
 <div class="field"><label>Υπεύθυνος επικοινωνίας</label><input id="cliContact"></div><div class="field"><label>Πόλη</label><input id="cliCity"></div>
@@ -2383,7 +2384,13 @@ aside nav button[data-tab="orders"][hidden]{display:none!important}
           <label for="partSearch">Πελάτης</label>
           <input id="partSearch" type="search" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="partCustomers" required placeholder="Αναζήτηση στις επαφές με όνομα, κατάστημα, τηλέφωνο ή πόλη">
           <input type="hidden" id="partClient">
-          <div id="partCustomers" role="listbox" aria-label="Πελάτες" hidden></div>
+          <div class="partContactResults" id="partCustomers" role="listbox" aria-label="Πελάτες" hidden></div>
+        </div>
+        <div class="wide partCustomer">
+          <label for="partSupplierSearch">Προμηθευτής</label>
+          <input id="partSupplierSearch" type="search" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="partSuppliers" placeholder="Αναζήτηση προμηθευτή στις επαφές">
+          <input type="hidden" id="partSupplier">
+          <div class="partContactResults" id="partSuppliers" role="listbox" aria-label="Προμηθευτές" hidden></div>
         </div>
         <label class="wide">Κατάσταση παραγγελίας<select id="partStatus"></select></label>
         <div class="wide" id="partLines"></div>
@@ -2413,12 +2420,12 @@ aside nav button[data-tab="orders"][hidden]{display:none!important}
   </dialog>
   <div class="panel">
     <div class="filters">
-      <label>Αναζήτηση<input type="search" id="partsQuery" placeholder="Κωδικός, όνομα, μοντέλο ή πελάτης"></label>
+      <label>Αναζήτηση<input type="search" id="partsQuery" placeholder="Κωδικός, όνομα, μοντέλο, πελάτης ή προμηθευτής"></label>
       <label>Κατάσταση<select id="partsFilter"></select></label>
       <label>Ταξινόμηση<select id="partsSort"></select></label>
       <button type="button" id="partsDirection" class="btn light">↓ Φθίνουσα</button>
     </div>
-    <div class="wrap"><table><thead><tr><th>Κωδικός</th><th>Όνομα</th><th>Μοντέλο</th><th>Τεμ.</th><th>Αγορά / τεμ.</th><th>Πώληση / τεμ.</th><th>Πελάτης</th><th>Κατάσταση</th><th>Παρατηρήσεις</th><th></th></tr></thead><tbody id="partsRows"></tbody></table></div>
+    <div class="wrap"><table><thead><tr><th>Κωδικός</th><th>Όνομα</th><th>Μοντέλο</th><th>Τεμ.</th><th>Αγορά / τεμ.</th><th>Πώληση / τεμ.</th><th>Πελάτης</th><th>Προμηθευτής</th><th>Κατάσταση</th><th>Παρατηρήσεις</th><th></th></tr></thead><tbody id="partsRows"></tbody></table></div>
   </div>
 </section>
 </main></div>
@@ -2692,7 +2699,7 @@ aside nav button[data-tab="orders"][hidden]{display:none!important}
 
 <script src="assets/js/legacy-10.js"></script>
 
-<script src="assets/js/legacy-11.js"></script>
+<script src="assets/js/legacy-11.js?v=4"></script>
 
 
 <script src="assets/js/legacy-12.js"></script>
@@ -2972,7 +2979,7 @@ body.board-mode nav button{font-size:12px!important;padding:8px 9px!important;ma
     <button id="scheduleClose" class="btn light" type="button">Κλείσιμο</button>
   </div>
 </dialog>
-<script src="assets/js/parts.js?v=3"></script>
+<script src="assets/js/parts.js?v=4"></script>
 <script src="assets/js/schedule-bridge.js"></script>
 <script type="module" src="assets/js/auth-ui.mjs"></script>
 </body></html>

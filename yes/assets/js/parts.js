@@ -16,7 +16,7 @@
   ];
   const columns = {
     createdAt: 'Ημερομηνία καταχώρισης', code: 'Κωδικός', name: 'Όνομα',
-    model: 'Μοντέλο', client: 'Πελάτης', buy: 'Σύνολο αγοράς', sell: 'Σύνολο πώλησης', status: 'Κατάσταση'
+    model: 'Μοντέλο', client: 'Πελάτης', supplier: 'Προμηθευτής', buy: 'Σύνολο αγοράς', sell: 'Σύνολο πώλησης', status: 'Κατάσταση'
   };
   const money = new Intl.NumberFormat('el-GR', { style: 'currency', currency: 'EUR' });
   const compare = new Intl.Collator('el', { numeric: true, sensitivity: 'base' });
@@ -36,79 +36,91 @@
     if (select.selectedIndex < 0) select.selectedIndex = 0;
   }
 
-  const search = byId('partSearch'), customerId = byId('partClient'), results = byId('partCustomers');
-  let active = -1;
+  function contactPicker(search, selectedId, results, role) {
+    let active = -1;
 
-  function closeCustomers() {
-    results.hidden = true;
-    search.setAttribute('aria-expanded', 'false');
-    search.removeAttribute('aria-activedescendant');
-    active = -1;
-  }
-
-  function showCustomers() {
-    const query = customerId.value ? '' : normalize(search.value);
-    const matches = candidateContacts().filter(c => inferContactRoles(c).includes('Πελάτης')
-      && candidateContactSearchText(c).includes(query));
-    results.replaceChildren();
-    active = -1;
-    search.removeAttribute('aria-activedescendant');
-    for (const [index, client] of matches.entries()) {
-      const option = document.createElement('div');
-      option.id = 'partCustomer' + index;
-      option.setAttribute('role', 'option');
-      option.setAttribute('aria-selected', 'false');
-      option.textContent = [clientLabel(client), client.address, client.phone].filter(Boolean).join(' · ');
-      option.onclick = () => {
-        customerId.value = client.id;
-        search.value = clientLabel(client);
-        search.setCustomValidity('');
-        closeCustomers();
-      };
-      results.appendChild(option);
+    function closeOptions() {
+      results.hidden = true;
+      search.setAttribute('aria-expanded', 'false');
+      search.removeAttribute('aria-activedescendant');
+      active = -1;
     }
-    if (!matches.length) {
-      const empty = document.createElement('div');
-      empty.textContent = 'Δεν βρέθηκε πελάτης.';
-      results.appendChild(empty);
-    }
-    results.scrollTop = 0;
-    results.hidden = false;
-    search.setAttribute('aria-expanded', 'true');
-  }
 
-  search.onfocus = () => { if (customerId.value) search.select(); showCustomers(); };
-  search.onclick = () => { if (results.hidden) showCustomers(); };
-  search.oninput = () => {
-    customerId.value = '';
-    search.setCustomValidity(search.value ? 'Επίλεξε πελάτη από τη λίστα.' : '');
-    showCustomers();
-  };
-  results.onmousedown = e => e.preventDefault();
-  search.onblur = closeCustomers;
-  search.onkeydown = event => {
-    if (event.key === 'Escape' && !results.hidden) {
+    function showOptions() {
+      const query = selectedId.value ? '' : normalize(search.value);
+      const matches = candidateContacts().filter(c => inferContactRoles(c).includes(role)
+        && candidateContactSearchText(c).includes(query));
+      results.replaceChildren();
+      active = -1;
+      search.removeAttribute('aria-activedescendant');
+      for (const [index, client] of matches.entries()) {
+        const option = document.createElement('div');
+        option.id = results.id + index;
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', 'false');
+        option.textContent = [clientLabel(client), client.address, client.phone].filter(Boolean).join(' · ');
+        option.onclick = () => {
+          selectedId.value = client.id;
+          search.value = clientLabel(client);
+          search.setCustomValidity('');
+          closeOptions();
+        };
+        results.appendChild(option);
+      }
+      if (!matches.length) {
+        const empty = document.createElement('div');
+        empty.textContent = 'Δεν βρέθηκε επαφή.';
+        results.appendChild(empty);
+      }
+      results.scrollTop = 0;
+      results.hidden = false;
+      search.setAttribute('aria-expanded', 'true');
+    }
+
+    search.onfocus = () => { if (selectedId.value) search.select(); };
+    search.onclick = () => { if (results.hidden) showOptions(); };
+    search.oninput = () => {
+      selectedId.value = '';
+      search.setCustomValidity(search.value ? 'Επίλεξε επαφή από τη λίστα.' : '');
+      showOptions();
+    };
+    results.onmousedown = e => e.preventDefault();
+    search.onblur = closeOptions;
+    search.onkeydown = event => {
+      if (event.key === 'Escape' && !results.hidden) {
+        event.preventDefault();
+        event.stopPropagation();
+        closeOptions();
+        return;
+      }
+      if (!['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) return;
+      if (event.key === 'Enter' && results.hidden) return;
       event.preventDefault();
-      event.stopPropagation();
-      closeCustomers();
-      return;
-    }
-    if (!['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) return;
-    if (event.key === 'Enter' && results.hidden) return;
-    event.preventDefault();
-    if (results.hidden) showCustomers();
-    const options = results.querySelectorAll('[role=option]');
-    if (!options.length) return;
-    if (event.key === 'Enter') {
-      if (active >= 0 || options.length === 1) options[Math.max(0, active)].click();
-      return;
-    }
-    options[active]?.setAttribute('aria-selected', 'false');
-    active = event.key === 'ArrowDown' ? (active + 1) % options.length : (active <= 0 ? options.length : active) - 1;
-    options[active].setAttribute('aria-selected', 'true');
-    search.setAttribute('aria-activedescendant', options[active].id);
-    options[active].scrollIntoView({ block: 'nearest' });
-  };
+      if (results.hidden) showOptions();
+      const options = results.querySelectorAll('[role=option]');
+      if (!options.length) return;
+      if (event.key === 'Enter') {
+        if (active >= 0 || options.length === 1) options[Math.max(0, active)].click();
+        return;
+      }
+      options[active]?.setAttribute('aria-selected', 'false');
+      active = event.key === 'ArrowDown' ? (active + 1) % options.length : (active <= 0 ? options.length : active) - 1;
+      options[active].setAttribute('aria-selected', 'true');
+      search.setAttribute('aria-activedescendant', options[active].id);
+      options[active].scrollIntoView({ block: 'nearest' });
+    };
+
+    return (id, fallback) => {
+      const contact = C.find(c => c.id === id);
+      selectedId.value = id || '';
+      search.value = contact ? clientLabel(contact) : fallback || '';
+      search.setCustomValidity('');
+      closeOptions();
+    };
+  }
+
+  const setCustomer = contactPicker(byId('partSearch'), byId('partClient'), byId('partCustomers'), 'Πελάτης');
+  const setSupplier = contactPicker(byId('partSupplierSearch'), byId('partSupplier'), byId('partSuppliers'), 'Προμηθευτής');
 
   // Single-part orders from the previous form keep their original values until edited.
   function linesOf(order) {
@@ -160,15 +172,12 @@
     byId('partNotes').value = item.notes || '';
     lines.replaceChildren();
     linesOf(item).forEach(addLine);
-    const client = C.find(c => c.id === item.clientId);
-    customerId.value = client?.id || '';
-    search.value = client ? clientLabel(client) : item.clientName || '';
-    search.setCustomValidity('');
-    closeCustomers();
+    setCustomer(item.clientId, item.clientName);
+    setSupplier(item.supplierId, item.supplierName);
     statusOptions(byId('partStatus'), item.id ? item.status || '' : statuses[0]);
     byId('partError').textContent = '';
     dialog.showModal();
-    if (item.id) { closeCustomers(); byId('partStatus').focus(); }
+
   }
 
   function price(input) {
@@ -186,13 +195,16 @@
       const previous = parts().find(p => p.id === id);
       const client = C.find(c => c.id === byId('partClient').value);
       if (!client) throw new Error('Επίλεξε πελάτη.');
+      const supplierId = byId('partSupplier').value;
+      const supplier = C.find(c => c.id === supplierId);
       const items = Array.from(lines.children, readLine);
       if (id && !previous) throw new Error('Η παραγγελία δεν υπάρχει πια.');
       const now = new Date().toISOString();
       const item = {
         ...previous, kind: 'part', id: id || uid('PART'), createdAt: previous?.createdAt || now, updatedAt: now,
         items, notes: byId('partNotes').value.trim(), status: byId('partStatus').value,
-        clientId: client.id, clientName: clientLabel(client)
+        clientId: client.id, clientName: clientLabel(client),
+        supplierId, supplierName: supplier ? clientLabel(supplier) : (supplierId ? previous?.supplierName || '' : '')
       };
       for (const key of ['code', 'name', 'model', 'buy', 'sell', 'warranty', 'quantity']) delete item[key];
       const next = id ? ORDERS.map(p => p === previous ? item : p) : [item, ...ORDERS];
@@ -219,10 +231,11 @@
       const total = key => items.some(line => line[key] == null) ? null
         : items.reduce((sum, line) => sum + line[key] * line.quantity, 0);
       return { order, items, ...items[0], client: clients.get(order.clientId) || order.clientName,
+        supplier: clients.get(order.supplierId) || order.supplierName || '',
         createdAt: order.createdAt, status: order.status, buy: total('buy'), sell: total('sell') };
     })
       .filter(p => filter.value === '*' || (p.status || '') === filter.value)
-      .filter(p => normalize([p.client, p.order.notes, ...p.items.flatMap(line => [line.code, line.name, line.model])].join(' ')).includes(query))
+      .filter(p => normalize([p.client, p.supplier, p.order.notes, ...p.items.flatMap(line => [line.code, line.name, line.model])].join(' ')).includes(query))
       .sort((a, b) => {
         if (a[key] == null || b[key] == null) return Number(a[key] == null) - Number(b[key] == null);
         return direction * (['buy', 'sell'].includes(key) ? a[key] - b[key] : compare.compare(a[key], b[key]));
@@ -231,11 +244,11 @@
     body.replaceChildren();
     if (!list.length) {
       const cell = body.insertRow().insertCell();
-      cell.colSpan = 10;
+      cell.colSpan = 11;
       cell.textContent = parts().length ? 'Δεν βρέθηκαν παραγγελίες με αυτά τα φίλτρα.' : 'Δεν υπάρχουν ακόμη παραγγελίες ανταλλακτικών.';
     }
     const amount = cents => cents == null ? '—' : money.format(cents / 100);
-    for (const { order, items, client } of list) {
+    for (const { order, items, client, supplier } of list) {
       items.forEach((line, index) => {
         const row = body.insertRow();
         for (const value of [line.code, line.name, line.model, line.quantity, amount(line.buy), amount(line.sell)]) {
@@ -249,7 +262,7 @@
         }
         if (index) return;
         row.className = 'partStart';
-        for (const value of [client, order.status || unset, order.notes, '']) {
+        for (const value of [client, supplier, order.status || unset, order.notes, '']) {
           const cell = row.insertCell();
           cell.rowSpan = items.length;
           cell.textContent = value || '—';

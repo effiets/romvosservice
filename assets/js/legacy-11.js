@@ -159,7 +159,7 @@
       const reg=regionDisplay619(c)||c.city||'—';
       const ownerName=c.maintenanceOwner||c.hotelMaintenanceManager||'—';
       return `<tr class="${major?'major-contact ':''}${inactive?'inactive-contact':''}">
-        <td><b class="client-name-main">${esc619(c.name||'—')}</b>${major?'<span class="major-badge">ΒΑΣΙΚΟΣ</span>':''}${inactive?'<span class="inactive-badge">ΑΝΕΝΕΡΓΟ</span>':''}<div class="client-sub">${esc619([c.storeNo,c.city,c.address].filter(Boolean).join(' • '))}</div>${inactive?'<div class="inactive-note">Εκτός λίστας συντήρησης</div>':''}</td>
+        <td><b class="client-name-main">${esc619(c.name||'—')}</b><div class="client-sub">${contactType(inferContactRoles(c))}</div>${major?'<span class="major-badge">ΒΑΣΙΚΟΣ</span>':''}${inactive?'<span class="inactive-badge">ΑΝΕΝΕΡΓΟ</span>':''}<div class="client-sub">${esc619([c.storeNo,c.city,c.address].filter(Boolean).join(' • '))}</div>${inactive?'<div class="inactive-note">Εκτός λίστας συντήρησης</div>':''}</td>
         <td><b>${esc619(chainLabel619(c))}</b><div class="client-sub">${esc619(reg)}</div>${c.regionCode?`<span class="wh-badge">WH ${esc619(c.regionCode)}</span>`:''}</td>
         <td>${managers619(c)}</td>
         <td><div class="contact-main-lines">${mainContact619(c)}</div></td>
@@ -188,7 +188,7 @@
       if(!name||!sub||!body||!overlay)return;
 
       name.textContent=c.name||'Προβολή επαφής';
-      sub.textContent=chainLabel619(c)+(c.active===false?' • ΑΝΕΝΕΡΓΟ — εκτός λίστας συντήρησης':' • Ενεργό');
+      sub.textContent=contactType(inferContactRoles(c))+' • '+chainLabel619(c)+(c.active===false?' • ΑΝΕΝΕΡΓΟ — εκτός λίστας συντήρησης':' • Ενεργό');
 
       let h=(c.active===false?'<div class="contact-status-banner inactive">ΑΝΕΝΕΡΓΟ — Το κατάστημα έχει βγει από τη λίστα συντήρησης / αρμοδιότητά μας. Τα στοιχεία του διατηρούνται κανονικά.</div>':'')+viewSection619('Στοιχεία επικοινωνίας',[
         ['Κατάσταση',c.active===false?'Ανενεργό — εκτός λίστας συντήρησης':'Ενεργό — στη λίστα συντήρησης'],
@@ -283,16 +283,20 @@
 
   window.closeContactView=function(){q619('contactViewOverlay')?.classList.remove('open')};
 
-  // Keep old role values in storage if they exist; they are simply no longer shown.
-  try{
-    window.getContactRolesFromForm=function(){
-      const id=q619('cliId')?.value||'';
-      const c=allData619().find(x=>x.id===id);
-      return Array.isArray(c?.contactRoles)?c.contactRoles:[];
-    };
-  }catch(e){}
+  function contactType(roles){
+    return roles.includes('Προμηθευτής')
+      ? (roles.includes('Πελάτης') ? 'Πελάτης/Προμηθευτής' : 'Προμηθευτής')
+      : 'Πελάτης';
+  }
+  window.setContactRolesToForm = roles => {
+    q619('cliContactType').value = contactType(roles);
+  };
+  window.getContactRolesFromForm = () => {
+    const current = allData619().find(c => c.id === q619('cliId').value);
+    const otherRoles = (current?.contactRoles || []).filter(r => !['Πελάτης','Προμηθευτής'].includes(r));
+    return [...q619('cliContactType').value.split('/'), ...otherRoles];
+  };
 
-  try{document.querySelector('.contact-role-box')?.remove()}catch(e){}
   populateFilters619();
   window.renderClients();
 })();
