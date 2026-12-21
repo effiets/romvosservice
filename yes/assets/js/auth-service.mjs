@@ -30,6 +30,22 @@ export async function connectFirebase(settings) {
   // End the session when the tab closes; never store passwords in app storage.
   await authSdk.setPersistence(auth, authSdk.browserSessionPersistence);
   const db = dbSdk.getFirestore(app);
+  const chunk = (id, index) => {
+    if (!/^[a-f0-9-]{36}$/.test(id) || !Number.isInteger(index) || index < 0 || index >= 20) throw Error('Invalid attachment');
+    return dbSdk.doc(db, 'workspaces', settings.workspaceId, 'fileChunks', id + '_' + index);
+  };
+  window.romvosFileStore = {
+    async write(id, index, bytes) {
+      if (!auth.currentUser || !navigator.onLine) throw Error('Απαιτείται σύνδεση για μεταφόρτωση.');
+      await dbSdk.setDoc(chunk(id, index), { content: dbSdk.Bytes.fromUint8Array(bytes),
+        owner: auth.currentUser.uid, created: dbSdk.serverTimestamp() });
+    },
+    async read(id, index) {
+      const snapshot = await dbSdk.getDocFromServer(chunk(id, index));
+      if (!snapshot.exists()) throw Error('Δεν βρέθηκε τμήμα του αρχείου.');
+      return snapshot.data().content.toUint8Array();
+    }
+  };
   return {
     scheduling: createScheduleStore(dbSdk, db, auth, settings.workspaceId),
     onUser: callback => authSdk.onAuthStateChanged(auth, callback),

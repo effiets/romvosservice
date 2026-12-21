@@ -65,6 +65,18 @@ service cloud.firestore {
           && request.resource.data.key == resource.data.key;
       allow delete: if false;
     }
+    // Immutable file chunks. Only approved members with a reference can fetch them.
+    match /workspaces/romvos/fileChunks/{chunk} {
+      allow get: if approved();
+      allow create: if writer() && chunk.matches('[0-9a-f-]{36}_([0-9]|1[0-9])')
+        && request.resource.data.keys().hasOnly(['content', 'owner', 'created'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.created == request.time
+        && request.resource.data.content is bytes
+        && request.resource.data.content.size() > 0
+        && request.resource.data.content.size() <= 786432;
+      allow list, update, delete: if false;
+    }
     // Other HTML applications (inventory, HR, invoices, fleet) remain inaccessible.
     match /{document=**} {
       allow read, write: if false;

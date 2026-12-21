@@ -23,11 +23,18 @@ function contactHistoryEntries(contact) {
     const key = work.workRecordId || work.id;
     if (seen.has(key)) continue;
     seen.add(key);
-    if (!matches(work)) continue;
+    const direct = matches(work);
+    const related = work.service?.related?.some(p => p.id === contact.id);
+    if (!direct && !related && !work.service?.visits?.some(v => v.external?.some(p => p.id === contact.id))) continue;
     const placement = work.completedPlacement || plannedWorkBoardPlacement(work);
-    const charge = plannedWorkCharge(work);
+    for (const visit of work.service?.visits || []) {
+      if (!direct && !related && !visit.external?.some(p => p.id === contact.id)) continue;
+      add('visit', visit['34Date'], work.title, visit['34Result'] === 'done' ? 'Πραγματοποιήθηκε' : 'Δεν πραγματοποιήθηκε',
+        [visit.people, visit['34People'], visit['34Notes'], visit['34Materials'], visit['34Report']]);
+    }
+    const charge = direct ? plannedWorkCharge(work) : null;
     add('work', placement.date || work.completedAt || work.createdAt, work.type || 'Εργασία',
-      plannedWorkStatus(work), [work.title, placement.key && completedWorkCrewLabel({ placement }),
+      work.service?.['53Stage'] || plannedWorkStatus(work), [work.title, work.service?.Notes, placement.key && completedWorkCrewLabel({ placement }),
         work.completedAt && 'Ολοκλήρωση ' + completedWorkTimeLabel(work.completedAt),
         charge !== null && 'Χρέωση ' + eur(charge)]);
   }

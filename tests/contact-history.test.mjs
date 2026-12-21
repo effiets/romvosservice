@@ -45,3 +45,19 @@ test('each parts order appears once with the relevant price and all its lines', 
   assert.match(supplier[0].lines.join(' '), /AA.*8 EUR.*BB/);
   assert.match(customer[1].lines.join(' '), /OLD/);
 });
+
+test('service work and actual visits follow the customer and external participants', () => {
+  const c = setup();
+  c.D.push({
+    id: 'W', clientId: 'a', title: 'Maintenance', service: { '53Stage': 'Σε εξέλιξη', visits: [
+      { '34Date': '2026-12-20', '34Result': 'done', '34Notes': 'Visit 1', external: [{ id: 'b' }] },
+      { '34Date': '2026-12-21', '34Result': 'done', '34Notes': 'Visit 2' }
+    ] }
+  });
+  const rows = c.contactHistoryEntries(c.C[0]);
+  assert.deepEqual(Array.from(rows, r => r.kind), ['visit','visit','work']);
+  assert.equal(rows[2].status, 'Σε εξέλιξη');
+  const outside = c.contactHistoryEntries(c.C[1]);
+  assert.equal(outside.filter(row => row.kind === 'visit').length, 1);
+  assert.ok(outside[0].lines.includes('Visit 1'));
+});

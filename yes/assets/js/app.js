@@ -432,7 +432,7 @@ function boardKey(date,slot){return date+'#'+slot}function boardEntry(key){if(!B
 function plannedWorkStatus(work){return work?.status==='Ολοκληρώθηκε'?'Ολοκληρώθηκε':'Ενεργή'}
 function plannedWorkCompleted(work){return plannedWorkStatus(work)==='Ολοκληρώθηκε'}
 function activeCrewDrafts(entry){
- return (entry.drafts||[]).map(id=>D.find(work=>work.id===id)).filter(work=>work&&!plannedWorkCompleted(work));
+ return (entry.drafts||[]).map(id=>D.find(work=>work.id===id)).filter(work=>work&&!plannedWorkCompleted(work)&&!work.service?.cancelled);
 }
 function recordCrewCompletion(work,now){
  if(!plannedWorkCompleted(work)){
@@ -540,7 +540,7 @@ function moveBoardItem(d,key){
    if(!c)return;
    if(completedPlannedWorkLocked(c,'Η ολοκληρωμένη εργασία δεν μπορεί να τοποθετηθεί σε συνεργείο.'))return;
    const now=new Date().toISOString();
-   const draft={id:uid('DRF'),workRecordId:ensureWorkRecordId(c),title:c.title,richTitle:c.richTitle||'',clientId:c.clientId||'',client:c.client||'',type:c.type||'',charge:plannedWorkCharge(c),status:plannedWorkStatus(c),completedAt:c.completedAt||null,createdAt:c.createdAt||now,updatedAt:now,candidateOrigin:true,candidateDate:c.date||key.split('#')[0],candidatePriority:c.priority||'Κανονική'};
+   const draft={...(c.service?{service:{...c.service,'53Stage':'Προγραμματισμένη'}}:{}),id:uid('DRF'),workRecordId:ensureWorkRecordId(c),title:c.title,richTitle:c.richTitle||'',clientId:c.clientId||'',client:c.client||'',type:c.type||'',charge:plannedWorkCharge(c),status:plannedWorkStatus(c),completedAt:c.completedAt||null,createdAt:c.createdAt||now,updatedAt:now,candidateOrigin:true,candidateDate:c.date||key.split('#')[0],candidatePriority:c.priority||'Κανονική'};
    D.push(draft);
    const target=boardEntry(key);
    if(!target.drafts.includes(draft.id))target.drafts.push(draft.id);
@@ -575,7 +575,8 @@ function moveBoardItem(d,key){
    }
  }
  if(key&&d.kind==='emp'){let e=E.find(x=>x.id===d.id),date=key.split('#')[0],li=empLeaveInfo(e,date);if(li)return alert('Ο τεχνικός '+(e?e.name:'')+' έχει '+li.reason+' και δεν μπορεί να ανατεθεί εκείνη την ημέρα.')}
- if(d.kind==='job'||d.kind==='draft')removeFromAll(d.kind,d.id);
+ if(d.kind==='draft'&&d.from&&key)removeFromEntry(d.from,d.kind,d.id);
+ else if(d.kind==='job'||d.kind==='draft')removeFromAll(d.kind,d.id);
  else if(d.from)removeFromEntry(d.from,d.kind,d.id);
  if(key){
    let x=boardEntry(key),arr=d.kind==='draft'?x.drafts:d.kind==='job'?x.jobs:d.kind==='emp'?x.emps:x.vehs;
@@ -691,6 +692,7 @@ function returnDraftToCandidates(id,from=''){
  const fromDate=(from||'').split('#')[0]||'';
  const now=new Date().toISOString();
  const c={
+   ...(d.service?{service:{...d.service,'53Stage':'Προς προγραμματισμό'}}:{}),
    id:uid('CAN'),
    workRecordId:ensureWorkRecordId(d),
    title:d.title||'',
@@ -772,7 +774,7 @@ function candidateDateLabel(ds){
 let candidateEditorTargetKind='candidate';
 let candidateContactPickerResults=[];
 function addCandidateJob(){openCandidateEditor('','candidate')}
-function editCandidateJob(id){openCandidateEditor(id,'candidate')}
+function editCandidateJob(id){const c=CAND.find(x=>x.id===id);if(c?.service)return window.rvOpenRecord(c);openCandidateEditor(id,'candidate')}
 function candidateContactInactive(c){return c?.active===false||c?.active===0||String(c?.active??'').trim().toLowerCase()==='false'}
 function candidateContactChain(c){const s=String((c?.category||'')+' '+(c?.name||'')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();if(s.includes('lidl'))return'lidl';if(s.includes('μασουτ')||s.includes('masout'))return'masoutis';if(s.includes('electra')||s.includes('ηλεκτρα'))return'electra';return'other'}
 function candidateContactChainLabel(c){return({lidl:'Lidl',masoutis:'Μασούτης',electra:'Electra',other:String(c?.category||'Λοιπή επαφή').trim()||'Λοιπή επαφή'})[candidateContactChain(c)]}
@@ -871,7 +873,7 @@ async function deleteCandidateJob(id){
 
 let draftEditorTargetKey='';
 function addDraftJob(key=''){openDraftEditor('',key)}
-function editDraftJob(id){const d=D.find(x=>x.id===id);if(d&&(d.candidateOrigin||d.clientId||d.client||d.type))return openCandidateEditor(id,'draft');openDraftEditor(id,'')}
+function editDraftJob(id){const d=D.find(x=>x.id===id);if(d?.service)return window.rvOpenRecord(d);if(d&&(d.candidateOrigin||d.clientId||d.client||d.type))return openCandidateEditor(id,'draft');openDraftEditor(id,'')}
 function openDraftEditor(id='',targetKey=''){
   const modal=$('draftEditorModal'),text=$('draftEditorText'),hidden=$('draftEditorId'),title=$('draftEditorTitle');
   if(!modal||!text||!hidden)return;
@@ -1008,6 +1010,7 @@ function confirmDraftCopyDays(){
       updatedAt:now,
       copiedFrom:source.id
     };
+    if(copy.service)copy.service={...copy.service,code:copy.workRecordId,'53Stage':'Προγραμματισμένη',Executed:'',visits:[],attachments:[],history:[],cancelled:false};
     D.push(copy);
     const target=boardEntry(boardKey(date,slot));
     target.drafts.push(copy.id);
@@ -1230,9 +1233,9 @@ function renderBoard(){
  document.querySelectorAll('.board-cell[data-board-key]').forEach(el=>applySavedCellHeight(el,el.dataset.boardKey));
  document.querySelectorAll('.board-cell.has-work .job-stack').forEach(el=>{el.scrollTop=0});
  let usedD=new Set(Object.values(B).flatMap(x=>x.drafts||[]));
- const orphanDrafts=D.filter(d=>!usedD.has(d.id)&&!plannedWorkCompleted(d));
+ const orphanDrafts=D.filter(d=>!usedD.has(d.id)&&!plannedWorkCompleted(d)&&!d.service);
  const priorityRank={'Επείγουσα':0,'Υψηλή':1,'Κανονική':2};
- const sortedCandidates=CAND.filter(c=>!plannedWorkCompleted(c)).sort((a,b)=>(a.date||'9999-12-31').localeCompare(b.date||'9999-12-31') || (priorityRank[a.priority]??2)-(priorityRank[b.priority]??2) || String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
+ const sortedCandidates=CAND.filter(c=>!plannedWorkCompleted(c)&&!c.service?.cancelled).sort((a,b)=>(a.date||'9999-12-31').localeCompare(b.date||'9999-12-31') || (priorityRank[a.priority]??2)-(priorityRank[b.priority]??2) || String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
  const orphanHtml=orphanDrafts.length?`<div class="candidate-group-label orphan">🟨 Πρόχειρες χωρίς συνεργείο — σύρε τες στο σωστό πλαίσιο</div>${orphanDrafts.map(d=>card('draft',d.id)).join('')}`:'';
  const candidateHtml=sortedCandidates.length?`${orphanDrafts.length?'<div class="candidate-group-label">🟪 Υποψήφιες εργασίες</div>':''}${sortedCandidates.map(c=>card('candidate',c.id)).join('')}`:'';
  $('poolCandidates').innerHTML=(orphanHtml+candidateHtml)||'<span class="candidate-empty">Δεν έχεις υποψήφιες. Πάτησε <b>+ Νέα</b> και μάζεψε εδώ τις δουλειές που σκέφτεσαι για τις επόμενες ημέρες.</span>';

@@ -2,6 +2,8 @@
   'use strict';
   const byId = id => document.getElementById(id);
   const dialog = byId('partDialog');
+  const files = serviceFiles.editor('part');
+  let linkedWork = '';
   const statuses = [
     'Προς ζήτηση τιμής και διαθεσιμότητας',
     'Αναμονή τιμής και διαθεσιμότητας',
@@ -167,6 +169,8 @@
   }
 
   function edit(item = {}) {
+    linkedWork = item.workRecordId || '';
+    files.reset(item.attachments);
     byId('partHeading').textContent = item.id ? 'Επεξεργασία παραγγελίας' : 'Νέα παραγγελία';
     byId('partId').value = item.id || '';
     byId('partNotes').value = item.notes || '';
@@ -188,7 +192,7 @@
     return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
   }
 
-  function save(event) {
+  async function save(event) {
     event.preventDefault();
     try {
       const id = byId('partId').value;
@@ -199,9 +203,13 @@
       const supplier = C.find(c => c.id === supplierId);
       const items = Array.from(lines.children, readLine);
       if (id && !previous) throw new Error('Η παραγγελία δεν υπάρχει πια.');
+      if (window.romvosServiceBeforeWrite && !window.romvosServiceBeforeWrite()) throw Error('Δεν επιτρέπεται η αποθήκευση αυτή τη στιγμή.');
+      dialog.inert = true;
+      const attachments = await files.upload();
+      if (id && !ORDERS.includes(previous)) throw new Error('Η παραγγελία άλλαξε. Άνοιξε ξανά την εγγραφή.');
       const now = new Date().toISOString();
       const item = {
-        ...previous, kind: 'part', id: id || uid('PART'), createdAt: previous?.createdAt || now, updatedAt: now,
+        ...previous, attachments, workRecordId: linkedWork, kind: 'part', id: id || uid('PART'), createdAt: previous?.createdAt || now, updatedAt: now,
         items, notes: byId('partNotes').value.trim(), status: byId('partStatus').value,
         clientId: client.id, clientName: clientLabel(client),
         supplierId, supplierName: supplier ? clientLabel(supplier) : (supplierId ? previous?.supplierName || '' : '')
@@ -217,7 +225,7 @@
       renderParts();
     } catch (error) {
       byId('partError').textContent = error.message;
-    }
+    } finally { dialog.inert = false; }
   }
 
   function renderParts() {
@@ -235,11 +243,12 @@
         createdAt: order.createdAt, status: order.status, buy: total('buy'), sell: total('sell') };
     })
       .filter(p => filter.value === '*' || (p.status || '') === filter.value)
-      .filter(p => normalize([p.client, p.supplier, p.order.notes, ...p.items.flatMap(line => [line.code, line.name, line.model])].join(' ')).includes(query))
+      .filter(p => normalize([p.order.workRecordId, p.client, p.supplier, p.order.notes, ...p.items.flatMap(line => [line.code, line.name, line.model])].join(' ')).includes(query))
       .sort((a, b) => {
         if (a[key] == null || b[key] == null) return Number(a[key] == null) - Number(b[key] == null);
         return direction * (['buy', 'sell'].includes(key) ? a[key] - b[key] : compare.compare(a[key], b[key]));
       });
+    byId('partsFiles').onclick = () => window.downloadOrderFiles(list.map(p => p.order));
     const body = byId('partsRows');
     body.replaceChildren();
     if (!list.length) {
@@ -270,7 +279,7 @@
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'btn light';
-        button.textContent = 'Επεξεργασία';
+        button.textContent = 'Επεξεργασία' + (order.attachments?.length ? ' 📎 ' + order.attachments.length : '');
         button.onclick = () => edit(order);
         row.lastElementChild.replaceChildren(button);
       });
@@ -279,11 +288,19 @@
 
   byId('addPartLine').onclick = () => field(addLine(), 'code').focus();
   window.renderParts = renderParts;
+  window.openWorkParts = (id, clientId, create) => {
+    if (create) edit({ workRecordId: id, clientId });
+    else {
+      byId('partsQuery').value = id;
+      byId('partsFilter').value = '*';
+      renderParts();
+    }
+  };
   window.clearPart = () => { dialog.close(); byId('partForm').reset(); };
   for (const [key, label] of Object.entries(columns)) byId('partsSort').add(new Option(label, key));
   byId('newPart').onclick = () => edit();
   byId('partCancel').onclick = () => window.clearPart();
-  dialog.oncancel = event => { event.preventDefault(); window.clearPart(); };
+  dialog.oncancel = event => { event.preventDefault(); if (!dialog.inert) window.clearPart(); };
   byId('partForm').onsubmit = save;
   byId('partsQuery').oninput = renderParts;
   byId('partsFilter').onchange = byId('partsSort').onchange = renderParts;

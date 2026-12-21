@@ -1,6 +1,6 @@
 import { AUTH_SETTINGS } from './auth-config.mjs';
 import { authErrorMessage, memberState } from './auth-policy.mjs';
-import { connectFirebase } from './auth-service.mjs';
+import { connectFirebase } from './auth-service.mjs?v=files1';
 import { initializeScheduleUi } from './schedule-ui.mjs';
 import { initializeBackupPreview } from './backup-preview.mjs';
 

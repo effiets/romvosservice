@@ -73,11 +73,11 @@
       dirty.clear();
       render(); renderBoard();
       for (const name of ['fillModuleLists', 'romvosRefreshContactSuggestions', 'renderSimpleReminders',
-        'renderOrders', 'renderParts', 'refreshContactHistory', 'renderIncoming', 'renderReturns', 'updateReminderDueBanner']) window[name]?.();
+        'renderOrders', 'renderServiceWorks', 'renderParts', 'refreshContactHistory', 'renderIncoming', 'renderReturns', 'updateReminderDueBanner']) window[name]?.();
     } finally { applying = false; }
   }
   function editorOpen() {
-    return Boolean(document.querySelector('.modal.open, #partDialog[open], #romvosInAppMove.show')) || dirty.size > 0
+    return Boolean(document.querySelector('.modal.open, #rvRecordDialog[open], #partDialog[open], #romvosInAppMove.show')) || dirty.size > 0
       || ['empName', 'vehPlate', ...editors.flatMap(editor => editor.ids)]
         .some(id => Boolean(document.getElementById(id)?.value.trim()));
   }
