@@ -48,9 +48,10 @@ function rvEsc(value) {
     const all = records();
     const search = norm(value('Search')), status = value('StatusFilter');
     const count = all.filter(inactive).length;
-    el('Health').textContent = all.length + ' εργασίες · ' + (all.length - count) + ' ενεργές · ' + count + ' ανενεργές';
     for (const b of el('697Status').children) {
       const key = b.dataset.workStatus;
+      b.classList.toggle('primary',status === key);
+      b.classList.toggle('light',status !== key);
       b.setAttribute('aria-pressed',String(status === key));
       b.querySelector('span').textContent = {open:all.length-count,closed:count,all:all.length}[key];
     }
@@ -59,7 +60,7 @@ function rvEsc(value) {
     choices(el('57StageFilter'), [...rv55Defaults,...all.map(stage)]);
     const chain = value('29Group');
     choices(el('29Site'), all.filter(w => !chain || group(w) === chain).map(w => w.client).sort());
-    el('29Site').hidden = !chain;
+    el('29Site').parentElement.hidden = !chain;
     const stages = Array.from(el('57StageFilter').selectedOptions, o => o.value).filter(Boolean);
     filtered = all.filter(w => (status === 'all' || inactive(w) === (status === 'closed'))
       && (!chain || group(w) === chain) && (!value('29Site') || value('29Site') === w.client)
@@ -102,11 +103,11 @@ function rvEsc(value) {
     for (const k of ['Search','Year','29Group','29Site','TypeFilter','57StageFilter']) el(k).value='';
     rv29Kpi('open');
   };
-  el('57StageFilter').size=2;
-  el('TypeFilter').hidden=true;
+  el('57StageFilter').size=4;
+
   el('698More').onclick = () => {
-    el('TypeFilter').hidden=!el('TypeFilter').hidden;
-    el('698More').setAttribute('aria-expanded',String(!el('TypeFilter').hidden));
+    el('ExtraFilters').hidden=!el('ExtraFilters').hidden;
+    el('698More').setAttribute('aria-expanded',String(!el('ExtraFilters').hidden));
   };
   for (const k of ['Search','Year','29Group','29Site','TypeFilter','57StageFilter']) el(k).oninput=()=>{
     if(k==='29Group')el('29Site').value='';
